@@ -473,7 +473,7 @@ body.logged-out .app{display:none}
     <!-- 权益资产维护 -->
     <div class="card">
       <div class="card-head">
-        <div class="card-title">权益资产维护 <small>投入单价 / 已投份数 / 持仓份额 / 持有收益 / 持有收益率 / 跌6%·跌8%净值 / 涨50%净值 自动计算，资产（元）手工录入</small></div>
+        <div class="card-title">权益资产维护 <small>投入单价 / 已投份数 / 持仓份额 / 持有收益 / 持有收益率 / 涨50%净值 / 下次买入(-2%) 自动计算；建仓单价、建仓日期、资产（元）手工录入</small></div>
       </div>
       <div class="eq-form">
         <input type="text"   id="eqName"           placeholder="投资名称">
@@ -482,14 +482,15 @@ body.logged-out .app{display:none}
         <input type="number" id="eqInvestPrice"    class="ro" placeholder="投入单价（自动）"   readonly>
         <input type="number" id="eqInvestedAmount" step="0.01"   min="0" placeholder="已投金额">
         <input type="number" id="eqInvestedShares" class="ro" placeholder="已投份数（自动）"   readonly>
+        <input type="number" id="eqBuildPrice"     step="0.0001" min="0" placeholder="建仓单价">
+        <input type="text"   id="eqBuildDate"      placeholder="建仓日期（YYYYMMDD）" maxlength="8">
         <input type="number" id="eqHoldPrice"      step="0.0001" min="0" placeholder="持仓单价">
         <input type="number" id="eqHoldShares"     class="ro" placeholder="持仓份额（自动）"   readonly>
         <input type="number" id="eqAssetValue"     step="0.01"   min="0" placeholder="资产（元）">
         <input type="number" id="eqProfit"         class="ro" placeholder="持有收益（自动）"   readonly>
         <input type="number" id="eqProfitRate"     class="ro" placeholder="持有收益率（自动）" readonly>
-        <input type="number" id="eqDrop6"          class="ro" placeholder="跌6%净值（自动）"   readonly>
-        <input type="number" id="eqDrop8"          class="ro" placeholder="跌8%净值（自动）"   readonly>
         <input type="number" id="eqRise50"         class="ro" placeholder="涨50%净值（自动）"  readonly>
+        <input type="number" id="eqNextBuy"        class="ro" placeholder="下次买入（自动）"   readonly>
         <button class="btn btn-primary" id="eqAdd">添加资产</button>
         <button class="btn" id="eqCancel" style="display:none">取消编辑</button>
       </div>
@@ -498,7 +499,7 @@ body.logged-out .app{display:none}
       </div>
       <div class="mobile-only">左右滑动表格查看更多 →</div>
       <div class="scroll-x">
-        <table class="eq-table" style="min-width:1620px">
+        <table class="eq-table" style="min-width:1720px">
           <thead>
             <tr>
               <th>投资名称</th>
@@ -507,14 +508,15 @@ body.logged-out .app{display:none}
               <th>投入单价</th>
               <th>已投金额</th>
               <th>已投份数</th>
+              <th>建仓单价</th>
+              <th>建仓日期</th>
               <th>持仓单价</th>
               <th>持仓份额</th>
               <th>资产（元）</th>
               <th>持有收益</th>
               <th>持有收益率</th>
-              <th>跌6%净值</th>
-              <th>跌8%净值</th>
               <th>涨50%净值</th>
+              <th>下次买入(-2%)</th>
               <th>操作</th>
             </tr>
           </thead>
@@ -1343,15 +1345,16 @@ document.getElementById('depBody').addEventListener('click', e=>{
 let eqEditId = null;
 
 /* 派生字段计算
-   手工输入：planAmount, planShares, investedAmount, holdPrice, assetValue
+   手工输入：planAmount, planShares, investedAmount, buildPrice, buildDate, holdPrice, assetValue
    自动计算：investPrice（计划投入金额/计划投入份数）、investedShares（已投金额/投入单价）、
              holdShares（已投金额/持仓单价）、profit（资产-已投金额）、
-             profitRate（持有收益/已投金额×100）、drop6/drop8（持仓单价×0.94 / ×0.92）、
-             rise50（持仓单价×1.5） */
+             profitRate（持有收益/已投金额×100）、rise50（持仓单价×1.5）、
+             nextBuy（建仓单价 × 0.98^已投份数） */
 function eqCalc(rec){
   const planAmount     = Number(rec.planAmount)     || 0;
   const planShares     = Number(rec.planShares)     || 0;
   const investedAmount = Number(rec.investedAmount) || 0;
+  const buildPrice     = Number(rec.buildPrice)     || 0;
   const holdPrice      = Number(rec.holdPrice)      || 0;
   const assetValue     = Number(rec.assetValue)     || 0;
 
@@ -1360,11 +1363,10 @@ function eqCalc(rec){
   const holdShares     = holdPrice > 0 ? investedAmount / holdPrice : 0;      // 持仓份额（自动）
   const profit         = assetValue - investedAmount;                          // 持有收益（自动）
   const profitRate     = investedAmount > 0 ? (profit / investedAmount) * 100 : 0; // 持有收益率 %
-  const drop6          = holdPrice * 0.94;                                     // 跌6%净值
-  const drop8          = holdPrice * 0.92;                                     // 跌8%净值
   const rise50         = holdPrice * 1.5;                                      // 涨50%净值
+  const nextBuy        = buildPrice > 0 ? buildPrice * Math.pow(0.98, investedShares) : 0; // 下次买入(-2%)
 
-  return { investPrice, investedShares, holdShares, assetValue, profit, profitRate, drop6, drop8, rise50 };
+  return { investPrice, investedShares, holdShares, assetValue, profit, profitRate, rise50, nextBuy };
 }
 
 /* ===== 权益资产展示顺序 =====
@@ -1445,14 +1447,15 @@ function renderEquity(){
       <td class="num">${fmtNum(c.investPrice, 4)}</td>
       <td class="num">¥${fmt(r.investedAmount)}</td>
       <td class="num">${fmtNum(c.investedShares, 2)}</td>
+      <td class="num">${fmtNum(r.buildPrice, 4)}</td>
+      <td class="num">${esc(r.buildDate || '—')}</td>
       <td class="num">${fmtNum(r.holdPrice, 4)}</td>
       <td class="num">${fmtNum(c.holdShares, 2)}</td>
       <td class="num total-cell">¥${fmt(c.assetValue)}</td>
       <td class="num ${cls}">${profitTxt}</td>
       <td class="num ${cls}">${rateTxt}</td>
-      <td class="num">${fmtNum(c.drop6, 4)}</td>
-      <td class="num">${fmtNum(c.drop8, 4)}</td>
       <td class="num">${fmtNum(c.rise50, 4)}</td>
+      <td class="num">${fmtNum(c.nextBuy, 4)}</td>
       <td class="op-cell">
         <button class="btn-move" data-move-eq="${r.id}" data-dir="-1" title="上移"${idx === 0 ? ' disabled' : ''}>↑</button>
         <button class="btn-move" data-move-eq="${r.id}" data-dir="1" title="下移"${idx === list.length - 1 ? ' disabled' : ''}>↓</button>
@@ -1463,7 +1466,7 @@ function renderEquity(){
   }).join('');
 
   document.getElementById('eqBody').innerHTML = rows ||
-    `<tr><td colspan="15" class="empty">暂无权益资产记录</td></tr>`;
+    `<tr><td colspan="16" class="empty">暂无权益资产记录</td></tr>`;
 
   const totalRate = sumInvested > 0 ? (sumProfit / sumInvested) * 100 : 0;
   const sumCls = sumProfit >= 0 ? 'profit-up' : 'profit-down';
@@ -1484,6 +1487,7 @@ function eqRefreshPreview(){
     planAmount:     parseFloat(document.getElementById('eqPlanAmount').value)     || 0,
     planShares:     parseFloat(document.getElementById('eqPlanShares').value)     || 0,
     investedAmount: parseFloat(document.getElementById('eqInvestedAmount').value) || 0,
+    buildPrice:     parseFloat(document.getElementById('eqBuildPrice').value)     || 0,
     holdPrice:      parseFloat(document.getElementById('eqHoldPrice').value)      || 0,
     assetValue:     parseFloat(document.getElementById('eqAssetValue').value)     || 0
   };
@@ -1497,20 +1501,19 @@ function eqRefreshPreview(){
   setV('eqHoldShares',     c.holdShares,     2);
   setV('eqProfit',         c.profit,         2);
   setV('eqProfitRate',     c.profitRate,     2);
-  setV('eqDrop6',          c.drop6,          4);
-  setV('eqDrop8',          c.drop8,          4);
   setV('eqRise50',         c.rise50,         4);
+  setV('eqNextBuy',        c.nextBuy,        4);
 }
 
 /* 只有手工输入字段才触发联动；eqAssetValue 是手工字段，也加入监听 */
-['eqPlanAmount','eqPlanShares','eqInvestedAmount','eqHoldPrice','eqAssetValue'].forEach(id=>{
+['eqPlanAmount','eqPlanShares','eqInvestedAmount','eqBuildPrice','eqHoldPrice','eqAssetValue'].forEach(id=>{
   document.getElementById(id).addEventListener('input', eqRefreshPreview);
 });
 
 function eqResetForm(){
   eqEditId = null;
   ['eqName','eqPlanAmount','eqPlanShares','eqInvestPrice','eqInvestedAmount','eqInvestedShares',
-   'eqHoldPrice','eqHoldShares','eqAssetValue','eqProfit','eqProfitRate','eqDrop6','eqDrop8','eqRise50']
+   'eqBuildPrice','eqBuildDate','eqHoldPrice','eqHoldShares','eqAssetValue','eqProfit','eqProfitRate','eqRise50','eqNextBuy']
     .forEach(id=>{ document.getElementById(id).value = ''; });
   document.getElementById('eqAdd').textContent = '添加资产';
   document.getElementById('eqCancel').style.display = 'none';
@@ -1532,6 +1535,8 @@ function readEqForm(){
     planAmount:     num('eqPlanAmount'),
     planShares:     num('eqPlanShares'),
     investedAmount: num('eqInvestedAmount'),
+    buildPrice:     num('eqBuildPrice'),
+    buildDate:      document.getElementById('eqBuildDate').value.trim(),
     holdPrice:      num('eqHoldPrice'),
     assetValue:     num('eqAssetValue')   /* 手工录入 */
   };
@@ -1590,6 +1595,8 @@ document.getElementById('eqBody').addEventListener('click', e=>{
     document.getElementById('eqPlanAmount').value     = Number(r.planAmount)     || '';
     document.getElementById('eqPlanShares').value     = Number(r.planShares)     || '';
     document.getElementById('eqInvestedAmount').value = Number(r.investedAmount) || '';
+    document.getElementById('eqBuildPrice').value     = Number(r.buildPrice)     || '';
+    document.getElementById('eqBuildDate').value      = r.buildDate || '';
     document.getElementById('eqHoldPrice').value      = Number(r.holdPrice)      || '';
     document.getElementById('eqAssetValue').value     = Number(r.assetValue)     || '';
     eqRefreshPreview();
@@ -2090,6 +2097,8 @@ function mergeImport(data){
         planAmount:     Number(r.planAmount)     || 0,
         planShares:     Number(r.planShares)     || 0,
         investedAmount: Number(r.investedAmount) || 0,
+        buildPrice:     Number(r.buildPrice)     || 0,
+        buildDate:      String(r.buildDate || ''),
         holdPrice:      hp,
         assetValue:     av
       });
