@@ -202,6 +202,50 @@ td.num.profit-down, .dca-sum b.profit-down{color:#d94a4a}
 .eq-table tbody tr:hover td:first-child{ background:#fafcff; }
 #eqBody tr.editing td:first-child{ background:#eef4ff; }
 
+/* ---------- 网格管理 ---------- */
+.grid-form{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:14px}
+.grid-form>*{flex:1 1 130px;min-width:110px}
+.grid-form button{flex:0 0 auto;min-width:100px}
+
+.grid-card{border:1px solid var(--line);border-radius:12px;padding:14px;margin-bottom:14px;background:#fbfcfe}
+.grid-card-head{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:12px}
+.grid-card-name{font-weight:600;font-size:14.5px}
+.grid-card-meta{font-size:12.5px;color:var(--muted)}
+.grid-card-ops{margin-left:auto;display:flex;gap:6px;align-items:center}
+
+.grid-matrix{display:grid;grid-template-columns:repeat(5,1fr);gap:8px;max-width:660px}
+.gc{
+  position:relative;aspect-ratio:1/1;border-radius:10px;border:1px solid #e1e6ef;background:#eef1f6;
+  display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;
+  padding:4px;cursor:pointer;transition:transform .12s,box-shadow .15s,border-color .15s;
+  overflow:hidden;user-select:none;
+}
+.gc:hover{border-color:#c7d7fb;box-shadow:0 2px 8px rgba(59,110,246,.14)}
+.gc .gc-idx{position:absolute;top:3px;left:6px;font-size:10px;line-height:1;color:#a9b4c4}
+.gc .gc-price{font-size:13px;font-weight:600;color:#55617a;font-variant-numeric:tabular-nums}
+.gc .gc-amt{font-size:11px;color:#9aa6b8;font-variant-numeric:tabular-nums;line-height:1.1}
+.gc.filled{
+  background:linear-gradient(160deg,#f47272,#d94a4a);
+  border-color:#c93b3b;
+  box-shadow:0 3px 10px rgba(217,74,74,.28);
+}
+.gc.filled .gc-price{color:#fff}
+.gc.filled .gc-amt{color:rgba(255,255,255,.92)}
+.gc.filled .gc-idx{color:rgba(255,255,255,.7)}
+.gc.filled:hover{border-color:#b83232;box-shadow:0 4px 14px rgba(217,74,74,.4)}
+.gc input{
+  width:100%;border:none;border-radius:7px;text-align:center;
+  font-size:13px;padding:4px 2px;background:#fff;color:var(--text);outline:none;
+  font-family:inherit;font-variant-numeric:tabular-nums;
+}
+
+.grid-sum{
+  margin-top:12px;padding:10px 14px;background:#f7f9fc;border-radius:10px;
+  font-size:13px;color:var(--muted);display:flex;gap:22px;flex-wrap:wrap;align-items:center;
+}
+.grid-sum b{color:var(--primary);font-size:16px;font-variant-numeric:tabular-nums;margin-left:6px}
+.grid-sum b.plain{color:var(--text);font-size:14px}
+
 /* ---------- 数据管理 ---------- */
 .overview{display:flex;gap:10px;flex-wrap:wrap}
 .ov-item{flex:1 1 120px;background:#f7f9fc;border-radius:10px;padding:12px 14px}
@@ -342,6 +386,19 @@ body.logged-out .app{display:none}
   .eq-form{grid-template-columns:1fr 1fr}
   .eq-form button{grid-column:1 / -1;padding:12px 0;font-size:15px}
 
+  /* 网格管理 */
+  .grid-form>*{flex:1 1 100%;min-width:0}
+  .grid-form button{width:100%;padding:12px 0;font-size:15px}
+  .grid-card{padding:10px}
+  .grid-card-ops{margin-left:0;width:100%}
+  .grid-matrix{gap:6px}
+  .gc{border-radius:8px;padding:2px}
+  .gc .gc-idx{font-size:9px;top:2px;left:4px}
+  .gc .gc-price{font-size:11px}
+  .gc .gc-amt{font-size:9.5px}
+  .gc input{font-size:16px;padding:3px 1px}
+  .grid-sum{gap:10px 18px;font-size:12.5px}
+
   /* 数据管理 */
   .ov-item{flex:1 1 100%}
   .dm-row .btn{flex:1 1 100%}
@@ -354,6 +411,8 @@ body.logged-out .app{display:none}
   .tab{padding:8px 13px;font-size:13.5px}
   .card-title{font-size:14px}
   .cat-amount{font-size:14px}
+  .gc .gc-price{font-size:10px}
+  .gc .gc-amt{font-size:9px}
 }
 </style>
 </head>
@@ -526,6 +585,26 @@ body.logged-out .app{display:none}
       <div class="dca-sum" id="eqSum"></div>
     </div>
 
+    <!-- 网格管理 -->
+    <div class="card">
+      <div class="card-head">
+        <div class="card-title">网格管理 <small>填写建仓参数生成网格色块，点击色块录入该网格的投入金额</small></div>
+      </div>
+      <div class="grid-form">
+        <input type="text"   id="gridName"  placeholder="网格名称" maxlength="40">
+        <input type="date"   id="gridDate"  title="建仓时间" aria-label="建仓时间">
+        <input type="number" id="gridBase"  step="0.0001" min="0" placeholder="建仓净值">
+        <input type="number" id="gridCount" step="1" min="1" max="200" placeholder="网格数">
+        <input type="number" id="gridStep"  step="0.01" min="0" placeholder="网格周期 %">
+        <button class="btn btn-primary" id="gridAdd">创建网格</button>
+        <button class="btn" id="gridCancel" style="display:none">取消编辑</button>
+      </div>
+      <div class="dca-edit-hint" id="gridEditHint" style="display:none">
+        ✎ 正在编辑网格参数，修改后点击「保存修改」
+      </div>
+      <div id="gridList"></div>
+    </div>
+
     <div class="card">
       <div class="card-head">
         <div class="card-title">资产月度台账 <small>默认展示 · 点击「编辑」后可修改</small></div>
@@ -620,7 +699,7 @@ body.logged-out .app{display:none}
 
     <div class="card">
       <div class="card-head">
-        <div class="card-title">导出数据 <small>包含支出、资产、定期存款、权益资产、定投全部数据</small></div>
+        <div class="card-title">导出数据 <small>包含支出、资产、定期存款、权益资产、网格、定投全部数据</small></div>
       </div>
       <textarea id="exportText" rows="10" readonly spellcheck="false"></textarea>
       <div class="dm-row">
@@ -637,7 +716,7 @@ body.logged-out .app{display:none}
       <textarea id="importText" rows="8" placeholder="在此粘贴导出的 JSON 文本…" spellcheck="false"></textarea>
       <p class="dm-note">
         <b>合并规则：</b>支出按月-分类累加金额，备注以导入为准；资产按月-栏位用导入的非零值覆盖；
-        定期存款、权益资产与定投按记录 ID 去重追加。导入不会删除云端已有数据。
+        定期存款、权益资产、网格与定投按记录 ID 去重追加。导入不会删除云端已有数据。
       </p>
       <div class="dm-row">
         <button class="btn btn-primary" id="btnMergeImport">合并导入</button>
@@ -648,7 +727,7 @@ body.logged-out .app{display:none}
       <div class="card-head">
         <div class="card-title">清空数据 <small>危险操作，请谨慎</small></div>
       </div>
-      <p class="dm-note">将删除云端中保存的全部支出、资产、定期存款、权益资产与定投记录，且无法恢复。</p>
+      <p class="dm-note">将删除云端中保存的全部支出、资产、定期存款、权益资产、网格与定投记录，且无法恢复。</p>
       <div class="dm-row">
         <button class="btn danger-btn" id="btnClearAll">清空所有数据</button>
       </div>
@@ -714,18 +793,18 @@ fdb.enablePersistence({ synchronizeTabs: true }).catch(e=>console.warn('离线�
 
 /* ==================== 数据层 ==================== */
 /* 内存镜像：业务代码直接读写 db，值由云端驱动 */
-let db = { expenses:{}, assets:{}, dca:[], deposits:[], equity:[] };
+let db = { expenses:{}, assets:{}, dca:[], deposits:[], equity:[], grids:[] };
 
-const MODULES = ['expenses', 'assets', 'dca', 'deposits', 'equity'];
+const MODULES = ['expenses', 'assets', 'dca', 'deposits', 'equity', 'grids'];
 
-const ARRAY_MODULES = ['dca', 'deposits', 'equity'];
+const ARRAY_MODULES = ['dca', 'deposits', 'equity', 'grids'];
 
 function defaultModule(name){
   return ARRAY_MODULES.includes(name) ? [] : {};
 }
 
 /* 云文档内容 ↔ 内存镜像转换：Firestore 文档顶层必须是对象，
-   数组模块（dca/deposits/equity）以 { items: [...] } 形式存储 */
+   数组模块（dca/deposits/equity/grids）以 { items: [...] } 形式存储 */
 function moduleToCloud(name){
   return ARRAY_MODULES.includes(name) ? { items: db[name] } : db[name];
 }
@@ -742,7 +821,7 @@ function moduleRef(name){
   return fdb.collection('users').doc(auth.currentUser.uid).collection('data').doc(name);
 }
 
-/* 读取云端 5 个文档到 db；不存在则创建空文档 */
+/* 读取云端 6 个文档到 db；不存在则创建空文档 */
 async function loadCloud(){
   const results = await Promise.all(MODULES.map(n => moduleRef(n).get()));
   results.forEach((doc, i)=>{
@@ -757,6 +836,7 @@ async function loadCloud(){
   if(!Array.isArray(db.dca))      db.dca      = [];
   if(!Array.isArray(db.deposits)) db.deposits = [];
   if(!Array.isArray(db.equity))   db.equity   = [];
+  if(!Array.isArray(db.grids))    db.grids    = [];
 }
 
 /* 模块级全量写云端 */
@@ -816,6 +896,7 @@ function renderModule(name){
   else if(name === 'dca')      renderDca();
   else if(name === 'deposits') renderDeposits();
   else if(name === 'equity')   renderEquity();
+  else if(name === 'grids')    renderGrids();
   renderDataMgmt();
 }
 
@@ -891,6 +972,7 @@ function showLogin(){
   depResetForm();
   dcaResetForm();
   eqResetForm();
+  gridResetForm();
   document.body.classList.add('logged-out');
   document.getElementById('userBar').style.display = 'none';
 }
@@ -1624,6 +1706,218 @@ document.getElementById('eqBody').addEventListener('click', e=>{
   toast('已删除');
 });
 
+/* ==================== 网格管理 ==================== */
+/* 正在编辑的网格 ID，null 表示新增模式 */
+let gridEditId = null;
+
+/* 第 i 个网格的净值：建仓净值 × (1 - 周期%)^i
+   i 从 0 开始，第 0 格即建仓净值本身 */
+function gridPriceAt(basePrice, step, i){
+  const base = Number(basePrice) || 0;
+  const s    = Number(step) || 0;
+  return base * Math.pow(1 - s / 100, i);
+}
+
+function gridResetForm(){
+  gridEditId = null;
+  document.getElementById('gridName').value  = '';
+  document.getElementById('gridDate').value  = '';
+  document.getElementById('gridBase').value  = '';
+  document.getElementById('gridCount').value = '';
+  document.getElementById('gridStep').value  = '';
+  document.getElementById('gridAdd').textContent = '创建网格';
+  document.getElementById('gridCancel').style.display = 'none';
+  document.getElementById('gridEditHint').style.display = 'none';
+}
+
+function renderGrids(){
+  if(!Array.isArray(db.grids)) db.grids = [];
+  const wrap = document.getElementById('gridList');
+  if(!wrap) return;
+
+  const list = [...db.grids].sort((a,b)=>(Number(b.id)||0)-(Number(a.id)||0));
+
+  if(!list.length){
+    wrap.innerHTML = `<div class="empty">暂无网格，请在上方填写参数后点击「创建网格」</div>`;
+    return;
+  }
+
+  wrap.innerHTML = list.map(g=>{
+    const count = Math.max(1, Math.round(Number(g.count) || 1));
+    const base  = Number(g.basePrice) || 0;
+    const step  = Number(g.step) || 0;
+    const cells = (g.cells && typeof g.cells === 'object') ? g.cells : {};
+
+    let total = 0;
+    let filledCount = 0;
+    let gridHtml = '';
+
+    for(let i = 0; i < count; i++){
+      const price = gridPriceAt(base, step, i);
+      const amt   = Number(cells[i]) || 0;
+      if(amt > 0){ total += amt; filledCount++; }
+      const filled = amt > 0;
+
+      gridHtml += `<div class="gc${filled ? ' filled' : ''}" data-gid="${g.id}" data-idx="${i}"
+          title="第 ${i+1} 格 · 净值 ${fmtNum(price, 4)}${filled ? ' · 已投 ¥' + fmt(amt) : ' · 点击录入投入金额'}">
+        <span class="gc-idx">${i+1}</span>
+        <span class="gc-price">${fmtNum(price, 4)}</span>
+        ${filled ? `<span class="gc-amt">¥${fmt(amt)}</span>` : ''}
+      </div>`;
+    }
+
+    return `<div class="grid-card" data-grid-card="${g.id}">
+      <div class="grid-card-head">
+        <span class="grid-card-name">${esc(g.name || '未命名网格')}</span>
+        <span class="grid-card-meta">建仓 ${esc(g.buildDate || '—')} · 建仓净值 ${fmtNum(base, 4)} · ${count} 格 · 周期 ${fmtNum(step, 2)}%</span>
+        <span class="grid-card-ops">
+          <button class="btn-edit" data-edit-grid="${g.id}">编辑</button>
+          <button class="del" data-del-grid="${g.id}" title="删除该网格">✕</button>
+        </span>
+      </div>
+      <div class="grid-matrix">${gridHtml}</div>
+      <div class="grid-sum">
+        <span>投入总金额<b>¥${fmt(total)}</b></span>
+        <span>已投格数<b class="plain">${filledCount} / ${count}</b></span>
+      </div>
+    </div>`;
+  }).join('');
+}
+
+/* 点击色块 → 就地输入投入金额 */
+function gridOpenCellEditor(cell){
+  if(cell.querySelector('input')) return;
+  const gid = Number(cell.dataset.gid);
+  const idx = Number(cell.dataset.idx);
+  const g = db.grids.find(x => x.id === gid);
+  if(!g) return;
+
+  const cur = Number((g.cells || {})[idx]) || 0;
+  const backup = cell.innerHTML;
+
+  cell.innerHTML = `<input type="number" inputmode="decimal" step="0.01" min="0"
+      value="${cur > 0 ? cur : ''}" placeholder="金额">`;
+  const inp = cell.querySelector('input');
+  inp.focus();
+  inp.select();
+  inp.addEventListener('click', ev=>ev.stopPropagation());
+
+  let done = false;
+  const finish = (commit)=>{
+    if(done) return;
+    done = true;
+    if(commit){
+      const v = parseFloat(inp.value);
+      const amt = (!isFinite(v) || v <= 0) ? 0 : +v.toFixed(2);
+      if(!g.cells || typeof g.cells !== 'object') g.cells = {};
+      if(amt > 0) g.cells[idx] = amt;
+      else delete g.cells[idx];
+      saveModule('grids').catch(()=>{});
+      renderGrids();
+    }else{
+      cell.innerHTML = backup;
+    }
+  };
+
+  inp.addEventListener('blur', ()=>finish(true));
+  inp.addEventListener('keydown', ev=>{
+    if(ev.key === 'Enter'){ ev.preventDefault(); inp.blur(); }
+    else if(ev.key === 'Escape'){ ev.preventDefault(); finish(false); }
+  });
+}
+
+/* 创建 / 保存修改 */
+document.getElementById('gridAdd').addEventListener('click', ()=>{
+  const name      = document.getElementById('gridName').value.trim();
+  const buildDate = document.getElementById('gridDate').value;
+  const basePrice = parseFloat(document.getElementById('gridBase').value);
+  const count     = parseInt(document.getElementById('gridCount').value, 10);
+  const step      = parseFloat(document.getElementById('gridStep').value);
+
+  if(!name){ toast('请输入网格名称'); document.getElementById('gridName').focus(); return; }
+  if(isNaN(basePrice) || basePrice <= 0){ toast('请输入有效的建仓净值'); return; }
+  if(isNaN(count) || count < 1){ toast('网格数至少为 1'); return; }
+  if(count > 200){ toast('网格数不能超过 200'); return; }
+  if(isNaN(step) || step <= 0 || step >= 100){ toast('网格周期需在 0 ~ 100% 之间'); return; }
+
+  if(gridEditId != null){
+    const g = db.grids.find(x => x.id === gridEditId);
+    if(!g){ gridResetForm(); renderGrids(); toast('该网格已不存在'); return; }
+
+    g.name = name;
+    g.buildDate = buildDate;
+    g.basePrice = basePrice;
+    g.count = count;
+    g.step = step;
+    /* 网格数变少时，丢弃超出范围的格点投入 */
+    if(g.cells && typeof g.cells === 'object'){
+      Object.keys(g.cells).forEach(k=>{ if(Number(k) >= count) delete g.cells[k]; });
+    }
+
+    saveModule('grids').catch(()=>{});
+    gridResetForm();
+    renderGrids();
+    toast('已保存修改');
+  }else{
+    db.grids.push({ id: Date.now(), name, buildDate, basePrice, count, step, cells:{} });
+    saveModule('grids').catch(()=>{});
+    renderGrids();
+    gridResetForm();
+    toast('已创建网格');
+  }
+});
+
+/* 取消编辑 */
+document.getElementById('gridCancel').addEventListener('click', ()=>{
+  gridResetForm();
+  renderGrids();
+  toast('已取消编辑');
+});
+
+/* 网格列表内：点击色块录入 / 编辑网格 / 删除网格 */
+document.getElementById('gridList').addEventListener('click', e=>{
+  /* ---------- 编辑网格参数 ---------- */
+  const editBtn = e.target.closest('button[data-edit-grid]');
+  if(editBtn){
+    const id = Number(editBtn.dataset.editGrid);
+    const g  = db.grids.find(x => x.id === id);
+    if(!g){ toast('网格不存在'); return; }
+
+    gridEditId = id;
+    document.getElementById('gridName').value  = g.name || '';
+    document.getElementById('gridDate').value  = g.buildDate || '';
+    document.getElementById('gridBase').value  = g.basePrice;
+    document.getElementById('gridCount').value = g.count;
+    document.getElementById('gridStep').value  = g.step;
+
+    document.getElementById('gridAdd').textContent = '保存修改';
+    document.getElementById('gridCancel').style.display = '';
+    document.getElementById('gridEditHint').style.display = '';
+    document.getElementById('gridName').focus();
+    return;
+  }
+
+  /* ---------- 删除网格 ---------- */
+  const delBtn = e.target.closest('button[data-del-grid]');
+  if(delBtn){
+    const id = Number(delBtn.dataset.delGrid);
+    const g  = db.grids.find(x => x.id === id);
+    if(!g) return;
+    if(!confirm(`确定删除网格「${g.name || '未命名网格'}」及其全部投入记录吗？`)) return;
+
+    db.grids = db.grids.filter(x => x.id !== id);
+    if(gridEditId === id) gridResetForm();
+    saveModule('grids').catch(()=>{});
+    renderGrids();
+    toast('已删除');
+    return;
+  }
+
+  /* ---------- 点击色块录入投入金额 ---------- */
+  const cell = e.target.closest('.gc');
+  if(cell) gridOpenCellEditor(cell);
+});
+
 /* ==================== 资产管理 ==================== */
 function ensureAssetMonth(m){
   if(!db.assets[m]) db.assets[m] = {};
@@ -1910,12 +2204,13 @@ document.getElementById('dcaBody').addEventListener('click', e=>{
 function buildExportData(){
   return {
     app: 'money-tool',
-    version: 2,
+    version: 3,
     exportedAt: new Date().toISOString(),
     expenses: db.expenses,
     assets: db.assets,
     deposits: db.deposits,
     equity: db.equity,
+    grids: db.grids,
     dca: db.dca
   };
 }
@@ -1945,12 +2240,14 @@ function renderDataMgmt(){
   const dcaCount = db.dca.length;
   const depCount = (db.deposits || []).length;
   const eqCount  = (db.equity   || []).length;
+  const gridCount = (db.grids   || []).length;
 
   document.getElementById('dataOverview').innerHTML = `
     <div class="ov-item"><div class="k">支出记录</div><div class="v">${expMonths}<small>个月</small></div></div>
     <div class="ov-item"><div class="k">资产台账</div><div class="v">${assetMonths}<small>个月</small></div></div>
     <div class="ov-item"><div class="k">定期存款</div><div class="v">${depCount}<small>笔</small></div></div>
     <div class="ov-item"><div class="k">权益资产</div><div class="v">${eqCount}<small>笔</small></div></div>
+    <div class="ov-item"><div class="k">网格</div><div class="v">${gridCount}<small>个</small></div></div>
     <div class="ov-item"><div class="k">定投记录</div><div class="v">${dcaCount}<small>笔</small></div></div>
   `;
 
@@ -1994,7 +2291,13 @@ function doDownloadExport(){
 }
 
 function mergeImport(data){
-  const stats = { expMerged:0, assetMerged:0, dcaAdded:0, dcaSkipped:0, depAdded:0, depSkipped:0, eqAdded:0, eqSkipped:0 };
+  const stats = {
+    expMerged:0, assetMerged:0,
+    dcaAdded:0, dcaSkipped:0,
+    depAdded:0, depSkipped:0,
+    eqAdded:0,  eqSkipped:0,
+    gridAdded:0, gridSkipped:0
+  };
 
   if(data.expenses && typeof data.expenses === 'object'){
     Object.keys(data.expenses).forEach(m=>{
@@ -2107,6 +2410,36 @@ function mergeImport(data){
     });
   }
 
+  if(Array.isArray(data.grids)){
+    if(!Array.isArray(db.grids)) db.grids = [];
+    const ids = new Set(db.grids.map(r => r.id));
+    data.grids.forEach(r=>{
+      if(!r || typeof r !== 'object') return;
+      let id = Number(r.id);
+      if(!id) id = Date.now() + Math.floor(Math.random()*1000);
+      if(ids.has(id)){ stats.gridSkipped++; return; }
+
+      const cells = {};
+      if(r.cells && typeof r.cells === 'object'){
+        Object.keys(r.cells).forEach(k=>{
+          const v = Number(r.cells[k]);
+          if(isFinite(v) && v > 0) cells[k] = v;
+        });
+      }
+      db.grids.push({
+        id,
+        name:      String(r.name || ''),
+        buildDate: String(r.buildDate || ''),
+        basePrice: Number(r.basePrice) || 0,
+        count:     Math.max(1, Math.round(Number(r.count) || 1)),
+        step:      Number(r.step) || 0,
+        cells
+      });
+      ids.add(id);
+      stats.gridAdded++;
+    });
+  }
+
   if(Array.isArray(data.dca)){
     const ids = new Set(db.dca.map(r => r.id));
     data.dca.forEach(r=>{
@@ -2141,8 +2474,8 @@ async function doMergeImport(){
   if(!data || typeof data !== 'object' || Array.isArray(data)){
     toast('数据格式无效，需要导出的对象格式'); return;
   }
-  if(!data.expenses && !data.assets && !data.dca && !data.deposits && !data.equity){
-    toast('未找到可导入的字段（expenses / assets / deposits / equity / dca）'); return;
+  if(!data.expenses && !data.assets && !data.dca && !data.deposits && !data.equity && !data.grids){
+    toast('未找到可导入的字段（expenses / assets / deposits / equity / grids / dca）'); return;
   }
 
   if(!confirm('确定将以上数据合并到云端吗？云端已有数据不会被删除。')) return;
@@ -2154,11 +2487,12 @@ async function doMergeImport(){
     dcaResetForm();            /* 导入后退出定投编辑态，避免 id 错乱 */
     depResetForm();            /* 同样退出定期存款编辑态 */
     eqResetForm();             /* 同样退出权益资产编辑态 */
+    gridResetForm();           /* 同样退出网格编辑态 */
     refreshAllViews();
     document.getElementById('importText').value = '';
-    let msg = `导入完成：支出 ${s.expMerged} 项 · 资产 ${s.assetMerged} 项 · 定期存款 ${s.depAdded} 笔 · 权益资产 ${s.eqAdded} 笔 · 定投 ${s.dcaAdded} 笔`;
-    if(s.depSkipped || s.dcaSkipped || s.eqSkipped){
-      msg += `（跳过重复：定期 ${s.depSkipped} 笔 · 权益 ${s.eqSkipped} 笔 · 定投 ${s.dcaSkipped} 笔）`;
+    let msg = `导入完成：支出 ${s.expMerged} 项 · 资产 ${s.assetMerged} 项 · 定期 ${s.depAdded} 笔 · 权益 ${s.eqAdded} 笔 · 网格 ${s.gridAdded} 个 · 定投 ${s.dcaAdded} 笔`;
+    if(s.depSkipped || s.dcaSkipped || s.eqSkipped || s.gridSkipped){
+      msg += `（跳过重复：定期 ${s.depSkipped} · 权益 ${s.eqSkipped} · 网格 ${s.gridSkipped} · 定投 ${s.dcaSkipped}）`;
     }
     toast(msg);
   }catch(e){
@@ -2168,9 +2502,9 @@ async function doMergeImport(){
 
 function doClearAll(){
   if(!confirm('确定清空全部数据吗？此操作不可恢复。')) return;
-  if(!confirm('再次确认：真的要删除云端全部支出、资产、定期存款、权益资产与定投记录吗？')) return;
+  if(!confirm('再次确认：真的要删除云端全部支出、资产、定期存款、权益资产、网格与定投记录吗？')) return;
 
-  db = { expenses:{}, assets:{}, dca:[], deposits:[], equity:[] };
+  db = { expenses:{}, assets:{}, dca:[], deposits:[], equity:[], grids:[] };
   editingMonths.clear();
   state.expenseMonth = curMonth();
   document.getElementById('expenseMonth').value = state.expenseMonth;
@@ -2178,6 +2512,7 @@ function doClearAll(){
   dcaResetForm();
   depResetForm();
   eqResetForm();
+  gridResetForm();
   refreshAllViews();                               /* 本地立即生效 */
   saveAllModules()
     .then(()=>toast('已清空所有数据'))
@@ -2199,6 +2534,7 @@ function refreshAllViews(){
   renderExpenseSummary();
   renderDeposits();
   renderEquity();
+  renderGrids();
   renderAssets();
   renderDca();
   renderDataMgmt();
@@ -2225,11 +2561,13 @@ document.querySelectorAll('.tab').forEach(tab=>{
 
   dcaResetForm();
   eqResetForm();
+  gridResetForm();
 
   renderExpense();
   renderExpenseSummary();
   renderDeposits();
   renderEquity();
+  renderGrids();
   renderAssets();
   renderDca();
   renderDataMgmt();
