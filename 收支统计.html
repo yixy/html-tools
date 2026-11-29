@@ -207,6 +207,11 @@ td.num.profit-down, .dca-sum b.profit-down{color:#d94a4a}
 .grid-form>*{flex:1 1 130px;min-width:110px}
 .grid-form button{flex:0 0 auto;min-width:100px}
 
+/* 网格选择下拉框 */
+.grid-picker{display:flex;align-items:center;gap:10px;margin-bottom:12px}
+.grid-picker>span{font-size:13px;color:var(--muted);flex:0 0 auto}
+.grid-picker select{max-width:340px}
+
 .grid-card{border:1px solid var(--line);border-radius:12px;padding:14px;margin-bottom:14px;background:#fbfcfe}
 .grid-card-head{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:12px}
 .grid-card-name{font-weight:600;font-size:14.5px}
@@ -389,6 +394,9 @@ body.logged-out .app{display:none}
   /* 网格管理 */
   .grid-form>*{flex:1 1 100%;min-width:0}
   .grid-form button{width:100%;padding:12px 0;font-size:15px}
+  .grid-picker{flex-wrap:wrap;gap:6px}
+  .grid-picker>span{width:100%}
+  .grid-picker select{max-width:none;width:100%}
   .grid-card{padding:10px}
   .grid-card-ops{margin-left:0;width:100%}
   .grid-matrix{gap:6px}
@@ -601,6 +609,10 @@ body.logged-out .app{display:none}
       </div>
       <div class="dca-edit-hint" id="gridEditHint" style="display:none">
         ✎ 正在编辑网格参数，修改后点击「保存修改」
+      </div>
+      <div class="grid-picker" id="gridPicker" style="display:none">
+        <span>选择网格</span>
+        <select id="gridSelect" aria-label="选择网格"></select>
       </div>
       <div id="gridList"></div>
     </div>
@@ -1081,7 +1093,7 @@ function toast(msg){
 }
 
 /* ==================== 全局状态 ==================== */
-const state = { tab:'expense', expenseMonth: curMonth() };
+const state = { tab:'expense', expenseMonth: curMonth(), gridSelected: null };
 
 /* 资产编辑状态：存放处于编辑中的月份 */
 const editingMonths = new Set();
@@ -1718,6 +1730,12 @@ function gridPriceAt(basePrice, step, i){
   return base * Math.pow(1 - s / 100, i);
 }
 
+/* 网格列表（最新创建的在前） */
+function gridSortedList(){
+  if(!Array.isArray(db.grids)) db.grids = [];
+  return [...db.grids].sort((a,b)=>(Number(b.id)||0)-(Number(a.id)||0));
+}
+
 function gridResetForm(){
   gridEditId = null;
   document.getElementById('gridName').value  = '';
@@ -1730,59 +1748,96 @@ function gridResetForm(){
   document.getElementById('gridEditHint').style.display = 'none';
 }
 
-function renderGrids(){
-  if(!Array.isArray(db.grids)) db.grids = [];
+/* 渲染下拉框：选中项由 state.gridSelected 决定，失效时自动选中第一个 */
+function renderGridPicker(){
+  const picker = document.getElementById('gridPicker');
+  const sel    = document.getElementById('gridSelect');
+  if(!picker || !sel) return;
+
+  const list = gridSortedList();
+
+  if(!list.length){
+    picker.style.display = 'none';
+    sel.innerHTML = '';
+    state.gridSelected = null;
+    return;
+  }
+
+  picker.style.display = 'flex';
+
+  if(!list.some(g => g.id === state.gridSelected)){
+    state.gridSelected = list[0].id;
+  }
+
+  sel.innerHTML = list.map(g=>
+    `<option value="${g.id}">${esc(g.name || '未命名网格')}（${Math.max(1, Math.round(Number(g.count)||1))} 格）</option>`
+  ).join('');
+  sel.value = String(state.gridSelected);
+}
+
+/* 渲染当前选中网格的矩阵卡片 */
+function renderGridMatrix(){
   const wrap = document.getElementById('gridList');
   if(!wrap) return;
 
-  const list = [...db.grids].sort((a,b)=>(Number(b.id)||0)-(Number(a.id)||0));
+  const list = gridSortedList();
+  const g = list.find(x => x.id === state.gridSelected);
 
-  if(!list.length){
+  if(!g){
     wrap.innerHTML = `<div class="empty">暂无网格，请在上方填写参数后点击「创建网格」</div>`;
     return;
   }
 
-  wrap.innerHTML = list.map(g=>{
-    const count = Math.max(1, Math.round(Number(g.count) || 1));
-    const base  = Number(g.basePrice) || 0;
-    const step  = Number(g.step) || 0;
-    const cells = (g.cells && typeof g.cells === 'object') ? g.cells : {};
+  const count = Math.max(1, Math.round(Number(g.count) || 1));
+  const base  = Number(g.basePrice) || 0;
+  const step  = Number(g.step) || 0;
+  const cells = (g.cells && typeof g.cells === 'object') ? g.cells : {};
 
-    let total = 0;
-    let filledCount = 0;
-    let gridHtml = '';
+  let total = 0;
+  let filledCount = 0;
+  let gridHtml = '';
 
-    for(let i = 0; i < count; i++){
-      const price = gridPriceAt(base, step, i);
-      const amt   = Number(cells[i]) || 0;
-      if(amt > 0){ total += amt; filledCount++; }
-      const filled = amt > 0;
+  for(let i = 0; i < count; i++){
+    const price = gridPriceAt(base, step, i);
+    const amt   = Number(cells[i]) || 0;
+    if(amt > 0){ total += amt; filledCount++; }
+    const filled = amt > 0;
 
-      gridHtml += `<div class="gc${filled ? ' filled' : ''}" data-gid="${g.id}" data-idx="${i}"
-          title="第 ${i+1} 格 · 净值 ${fmtNum(price, 4)}${filled ? ' · 已投 ¥' + fmt(amt) : ' · 点击录入投入金额'}">
-        <span class="gc-idx">${i+1}</span>
-        <span class="gc-price">${fmtNum(price, 4)}</span>
-        ${filled ? `<span class="gc-amt">¥${fmt(amt)}</span>` : ''}
-      </div>`;
-    }
-
-    return `<div class="grid-card" data-grid-card="${g.id}">
-      <div class="grid-card-head">
-        <span class="grid-card-name">${esc(g.name || '未命名网格')}</span>
-        <span class="grid-card-meta">建仓 ${esc(g.buildDate || '—')} · 建仓净值 ${fmtNum(base, 4)} · ${count} 格 · 周期 ${fmtNum(step, 2)}%</span>
-        <span class="grid-card-ops">
-          <button class="btn-edit" data-edit-grid="${g.id}">编辑</button>
-          <button class="del" data-del-grid="${g.id}" title="删除该网格">✕</button>
-        </span>
-      </div>
-      <div class="grid-matrix">${gridHtml}</div>
-      <div class="grid-sum">
-        <span>投入总金额<b>¥${fmt(total)}</b></span>
-        <span>已投格数<b class="plain">${filledCount} / ${count}</b></span>
-      </div>
+    gridHtml += `<div class="gc${filled ? ' filled' : ''}" data-gid="${g.id}" data-idx="${i}"
+        title="第 ${i+1} 格 · 净值 ${fmtNum(price, 4)}${filled ? ' · 已投 ¥' + fmt(amt) : ' · 点击录入投入金额'}">
+      <span class="gc-idx">${i+1}</span>
+      <span class="gc-price">${fmtNum(price, 4)}</span>
+      ${filled ? `<span class="gc-amt">¥${fmt(amt)}</span>` : ''}
     </div>`;
-  }).join('');
+  }
+
+  wrap.innerHTML = `<div class="grid-card" data-grid-card="${g.id}">
+    <div class="grid-card-head">
+      <span class="grid-card-name">${esc(g.name || '未命名网格')}</span>
+      <span class="grid-card-meta">建仓 ${esc(g.buildDate || '—')} · 建仓净值 ${fmtNum(base, 4)} · ${count} 格 · 周期 ${fmtNum(step, 2)}%</span>
+      <span class="grid-card-ops">
+        <button class="btn-edit" data-edit-grid="${g.id}">编辑</button>
+        <button class="del" data-del-grid="${g.id}" title="删除该网格">✕</button>
+      </span>
+    </div>
+    <div class="grid-matrix">${gridHtml}</div>
+    <div class="grid-sum">
+      <span>投入总金额<b>¥${fmt(total)}</b></span>
+      <span>已投格数<b class="plain">${filledCount} / ${count}</b></span>
+    </div>
+  </div>`;
 }
+
+function renderGrids(){
+  renderGridPicker();
+  renderGridMatrix();
+}
+
+/* 下拉框切换网格：只重绘矩阵，避免重建下拉框 */
+document.getElementById('gridSelect').addEventListener('change', e=>{
+  state.gridSelected = Number(e.target.value);
+  renderGridMatrix();
+});
 
 /* 点击色块 → 就地输入投入金额 */
 function gridOpenCellEditor(cell){
@@ -1859,7 +1914,9 @@ document.getElementById('gridAdd').addEventListener('click', ()=>{
     renderGrids();
     toast('已保存修改');
   }else{
-    db.grids.push({ id: Date.now(), name, buildDate, basePrice, count, step, cells:{} });
+    const newGrid = { id: Date.now(), name, buildDate, basePrice, count, step, cells:{} };
+    db.grids.push(newGrid);
+    state.gridSelected = newGrid.id;   /* 新建后自动切到该网格 */
     saveModule('grids').catch(()=>{});
     renderGrids();
     gridResetForm();
@@ -1907,6 +1964,7 @@ document.getElementById('gridList').addEventListener('click', e=>{
 
     db.grids = db.grids.filter(x => x.id !== id);
     if(gridEditId === id) gridResetForm();
+    if(state.gridSelected === id) state.gridSelected = null;   /* 交给 picker 自动选下一个 */
     saveModule('grids').catch(()=>{});
     renderGrids();
     toast('已删除');
@@ -2507,6 +2565,7 @@ function doClearAll(){
   db = { expenses:{}, assets:{}, dca:[], deposits:[], equity:[], grids:[] };
   editingMonths.clear();
   state.expenseMonth = curMonth();
+  state.gridSelected = null;
   document.getElementById('expenseMonth').value = state.expenseMonth;
   document.getElementById('assetNewMonth').value = curMonth();
   dcaResetForm();
