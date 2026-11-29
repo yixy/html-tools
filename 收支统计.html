@@ -142,14 +142,6 @@ td.rate-cell.text-cell{color:#7b8794;font-size:12.5px;padding:9px 10px}
 .op-cell{padding:8px 10px}
 .op-cell button + button{margin-left:6px}
 
-/* 上移 / 下移 */
-.btn-move{
-  border:1px solid #dde5f0;background:#eef2f9;color:#55617a;
-  padding:5px 8px;border-radius:7px;font-size:13px;line-height:1;transition:.15s;
-}
-.btn-move:hover:not(:disabled){background:#e1e8f3;color:#3b6ef6;border-color:#c7d7fb}
-.btn-move:disabled{opacity:.3;cursor:not-allowed}
-
 /* ---------- 定投 / 定期存款 ---------- */
 .dca-form{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:14px}
 .dca-form>*{flex:1 1 110px;min-width:100px}
@@ -169,38 +161,6 @@ td.rate-cell.text-cell{color:#7b8794;font-size:12.5px;padding:9px 10px}
 }
 #dcaBody tr.editing td{background:#eef4ff}
 #depBody tr.editing td{background:#eef4ff}
-#eqBody tr.editing td{background:#eef4ff}
-
-/* ---------- 权益资产维护 ---------- */
-.eq-form{
-  display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));
-  gap:8px;margin-bottom:14px;
-}
-.eq-form .ro{background:#f7f9fc;color:var(--muted)}
-.eq-form input[type=number]{text-align:right}
-.eq-form input.ro{text-align:right}
-.eq-form button{min-width:0}
-td.num{text-align:right;font-variant-numeric:tabular-nums}
-td.num.profit-up, .dca-sum b.profit-up{color:#199c5b}
-td.num.profit-down, .dca-sum b.profit-down{color:#d94a4a}
-
-/* 权益资产表格：冻结首列（投资名称） */
-.eq-table thead th:first-child{
-  position:sticky;
-  left:0;
-  z-index:3;
-  background:#f7f9fc;
-  box-shadow:2px 0 4px -2px rgba(16,24,40,.08);
-}
-.eq-table tbody td:first-child{
-  position:sticky;
-  left:0;
-  z-index:2;
-  background:#fff;
-  box-shadow:2px 0 4px -2px rgba(16,24,40,.08);
-}
-.eq-table tbody tr:hover td:first-child{ background:#fafcff; }
-#eqBody tr.editing td:first-child{ background:#eef4ff; }
 
 /* ---------- 网格管理 ---------- */
 .grid-form{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:14px}
@@ -377,7 +337,6 @@ body.logged-out .app{display:none}
 
   /* 资产操作按钮放大 */
   .btn-edit,.btn-save,.btn-cancel{padding:9px 14px;font-size:13.5px}
-  .btn-move{padding:9px 10px;font-size:13.5px}
 
   /* 定投 / 定期存款 */
   .dca-form>*{flex:1 1 100%;min-width:0}
@@ -386,10 +345,6 @@ body.logged-out .app{display:none}
   .dca-sum{gap:10px 18px;font-size:12.5px;line-height:1.9}
   .op-cell button{padding:8px 12px;font-size:13.5px}
   .op-cell .del{padding:8px 11px}
-
-  /* 权益资产 */
-  .eq-form{grid-template-columns:1fr 1fr}
-  .eq-form button{grid-column:1 / -1;padding:12px 0;font-size:15px}
 
   /* 网格管理 */
   .grid-form>*{flex:1 1 100%;min-width:0}
@@ -537,62 +492,6 @@ body.logged-out .app{display:none}
       <div class="dca-sum" id="depSum"></div>
     </div>
 
-    <!-- 权益资产维护 -->
-    <div class="card">
-      <div class="card-head">
-        <div class="card-title">权益资产维护 <small>投入单价 / 已投份数 / 持仓份额 / 持有收益 / 持有收益率 / 涨50%净值 / 下次买入(-2%) 自动计算；建仓单价、建仓日期、资产（元）手工录入</small></div>
-      </div>
-      <div class="eq-form">
-        <input type="text"   id="eqName"           placeholder="投资名称">
-        <input type="number" id="eqPlanAmount"     step="0.01"   min="0" placeholder="计划投入金额">
-        <input type="number" id="eqPlanShares"     step="0.01"   min="0" placeholder="计划投入份数">
-        <input type="number" id="eqInvestPrice"    class="ro" placeholder="投入单价（自动）"   readonly>
-        <input type="number" id="eqInvestedAmount" step="0.01"   min="0" placeholder="已投金额">
-        <input type="number" id="eqInvestedShares" class="ro" placeholder="已投份数（自动）"   readonly>
-        <input type="number" id="eqBuildPrice"     step="0.0001" min="0" placeholder="建仓单价">
-        <input type="text"   id="eqBuildDate"      placeholder="建仓日期（YYYYMMDD）" maxlength="8">
-        <input type="number" id="eqHoldPrice"      step="0.0001" min="0" placeholder="持仓单价">
-        <input type="number" id="eqHoldShares"     class="ro" placeholder="持仓份额（自动）"   readonly>
-        <input type="number" id="eqAssetValue"     step="0.01"   min="0" placeholder="资产（元）">
-        <input type="number" id="eqProfit"         class="ro" placeholder="持有收益（自动）"   readonly>
-        <input type="number" id="eqProfitRate"     class="ro" placeholder="持有收益率（自动）" readonly>
-        <input type="number" id="eqRise50"         class="ro" placeholder="涨50%净值（自动）"  readonly>
-        <input type="number" id="eqNextBuy"        class="ro" placeholder="下次买入（自动）"   readonly>
-        <button class="btn btn-primary" id="eqAdd">添加资产</button>
-        <button class="btn" id="eqCancel" style="display:none">取消编辑</button>
-      </div>
-      <div class="dca-edit-hint" id="eqEditHint" style="display:none">
-        ✎ 正在编辑一条权益资产记录，修改后点击「保存修改」
-      </div>
-      <div class="mobile-only">左右滑动表格查看更多 →</div>
-      <div class="scroll-x">
-        <table class="eq-table" style="min-width:1720px">
-          <thead>
-            <tr>
-              <th>投资名称</th>
-              <th>计划投入金额</th>
-              <th>计划投入份数</th>
-              <th>投入单价</th>
-              <th>已投金额</th>
-              <th>已投份数</th>
-              <th>建仓单价</th>
-              <th>建仓日期</th>
-              <th>持仓单价</th>
-              <th>持仓份额</th>
-              <th>资产（元）</th>
-              <th>持有收益</th>
-              <th>持有收益率</th>
-              <th>涨50%净值</th>
-              <th>下次买入(-2%)</th>
-              <th>操作</th>
-            </tr>
-          </thead>
-          <tbody id="eqBody"></tbody>
-        </table>
-      </div>
-      <div class="dca-sum" id="eqSum"></div>
-    </div>
-
     <!-- 网格管理 -->
     <div class="card">
       <div class="card-head">
@@ -711,7 +610,7 @@ body.logged-out .app{display:none}
 
     <div class="card">
       <div class="card-head">
-        <div class="card-title">导出数据 <small>包含支出、资产、定期存款、权益资产、网格、定投全部数据</small></div>
+        <div class="card-title">导出数据 <small>包含支出、资产、定期存款、网格、定投全部数据</small></div>
       </div>
       <textarea id="exportText" rows="10" readonly spellcheck="false"></textarea>
       <div class="dm-row">
@@ -728,7 +627,7 @@ body.logged-out .app{display:none}
       <textarea id="importText" rows="8" placeholder="在此粘贴导出的 JSON 文本…" spellcheck="false"></textarea>
       <p class="dm-note">
         <b>合并规则：</b>支出按月-分类累加金额，备注以导入为准；资产按月-栏位用导入的非零值覆盖；
-        定期存款、权益资产、网格与定投按记录 ID 去重追加。导入不会删除云端已有数据。
+        定期存款、网格与定投按记录 ID 去重追加。导入不会删除云端已有数据。
       </p>
       <div class="dm-row">
         <button class="btn btn-primary" id="btnMergeImport">合并导入</button>
@@ -739,7 +638,7 @@ body.logged-out .app{display:none}
       <div class="card-head">
         <div class="card-title">清空数据 <small>危险操作，请谨慎</small></div>
       </div>
-      <p class="dm-note">将删除云端中保存的全部支出、资产、定期存款、权益资产、网格与定投记录，且无法恢复。</p>
+      <p class="dm-note">将删除云端中保存的全部支出、资产、定期存款、网格与定投记录，且无法恢复。</p>
       <div class="dm-row">
         <button class="btn danger-btn" id="btnClearAll">清空所有数据</button>
       </div>
@@ -805,18 +704,18 @@ fdb.enablePersistence({ synchronizeTabs: true }).catch(e=>console.warn('离线�
 
 /* ==================== 数据层 ==================== */
 /* 内存镜像：业务代码直接读写 db，值由云端驱动 */
-let db = { expenses:{}, assets:{}, dca:[], deposits:[], equity:[], grids:[] };
+let db = { expenses:{}, assets:{}, dca:[], deposits:[], grids:[] };
 
-const MODULES = ['expenses', 'assets', 'dca', 'deposits', 'equity', 'grids'];
+const MODULES = ['expenses', 'assets', 'dca', 'deposits', 'grids'];
 
-const ARRAY_MODULES = ['dca', 'deposits', 'equity', 'grids'];
+const ARRAY_MODULES = ['dca', 'deposits', 'grids'];
 
 function defaultModule(name){
   return ARRAY_MODULES.includes(name) ? [] : {};
 }
 
 /* 云文档内容 ↔ 内存镜像转换：Firestore 文档顶层必须是对象，
-   数组模块（dca/deposits/equity/grids）以 { items: [...] } 形式存储 */
+   数组模块（dca/deposits/grids）以 { items: [...] } 形式存储 */
 function moduleToCloud(name){
   return ARRAY_MODULES.includes(name) ? { items: db[name] } : db[name];
 }
@@ -833,7 +732,7 @@ function moduleRef(name){
   return fdb.collection('users').doc(auth.currentUser.uid).collection('data').doc(name);
 }
 
-/* 读取云端 6 个文档到 db；不存在则创建空文档 */
+/* 读取云端各文档到 db；不存在则创建空文档 */
 async function loadCloud(){
   const results = await Promise.all(MODULES.map(n => moduleRef(n).get()));
   results.forEach((doc, i)=>{
@@ -847,7 +746,6 @@ async function loadCloud(){
   });
   if(!Array.isArray(db.dca))      db.dca      = [];
   if(!Array.isArray(db.deposits)) db.deposits = [];
-  if(!Array.isArray(db.equity))   db.equity   = [];
   if(!Array.isArray(db.grids))    db.grids    = [];
 }
 
@@ -907,7 +805,6 @@ function renderModule(name){
   else if(name === 'assets')   renderAssets();
   else if(name === 'dca')      renderDca();
   else if(name === 'deposits') renderDeposits();
-  else if(name === 'equity')   renderEquity();
   else if(name === 'grids')    renderGrids();
   renderDataMgmt();
 }
@@ -983,7 +880,6 @@ function showLogin(){
   editingMonths.clear();
   depResetForm();
   dcaResetForm();
-  eqResetForm();
   gridResetForm();
   document.body.classList.add('logged-out');
   document.getElementById('userBar').style.display = 'none';
@@ -1431,290 +1327,6 @@ document.getElementById('depBody').addEventListener('click', e=>{
   if(depEditId === id) depResetForm();
   saveModule('deposits').catch(()=>{});
   renderDeposits();
-  toast('已删除');
-});
-
-/* ==================== 权益资产维护 ==================== */
-/* 正在编辑的记录 ID，null 表示新增模式 */
-let eqEditId = null;
-
-/* 派生字段计算
-   手工输入：planAmount, planShares, investedAmount, buildPrice, buildDate, holdPrice, assetValue
-   自动计算：investPrice（计划投入金额/计划投入份数）、investedShares（已投金额/投入单价）、
-             holdShares（已投金额/持仓单价）、profit（资产-已投金额）、
-             profitRate（持有收益/已投金额×100）、rise50（持仓单价×1.5）、
-             nextBuy（建仓单价 × 0.98^已投份数） */
-function eqCalc(rec){
-  const planAmount     = Number(rec.planAmount)     || 0;
-  const planShares     = Number(rec.planShares)     || 0;
-  const investedAmount = Number(rec.investedAmount) || 0;
-  const buildPrice     = Number(rec.buildPrice)     || 0;
-  const holdPrice      = Number(rec.holdPrice)      || 0;
-  const assetValue     = Number(rec.assetValue)     || 0;
-
-  const investPrice    = planShares > 0 ? planAmount / planShares : 0;        // 投入单价（自动）
-  const investedShares = investPrice > 0 ? investedAmount / investPrice : 0;  // 已投份数（自动）
-  const holdShares     = holdPrice > 0 ? investedAmount / holdPrice : 0;      // 持仓份额（自动）
-  const profit         = assetValue - investedAmount;                          // 持有收益（自动）
-  const profitRate     = investedAmount > 0 ? (profit / investedAmount) * 100 : 0; // 持有收益率 %
-  const rise50         = holdPrice * 1.5;                                      // 涨50%净值
-  const nextBuy        = buildPrice > 0 ? buildPrice * Math.pow(0.98, investedShares) : 0; // 下次买入(-2%)
-
-  return { investPrice, investedShares, holdShares, assetValue, profit, profitRate, rise50, nextBuy };
-}
-
-/* ===== 权益资产展示顺序 =====
-   记录上的 ord 字段（0 起，越小越靠上）决定上下顺序；
-   旧数据（无 ord）首次加载时按 id 倒序初始化，保持「新增在上」的原有观感 */
-function eqHasOrd(r){ return typeof r.ord === 'number' && isFinite(r.ord); }
-
-function eqNormalizeOrder(){
-  if(!Array.isArray(db.equity)) db.equity = [];
-  if(!db.equity.length) return false;
-
-  let changed = false;
-
-  /* 完全没有顺序字段：按 id 倒序初始化 */
-  if(!db.equity.some(eqHasOrd)){
-    db.equity.sort((a,b)=>(Number(b.id)||0)-(Number(a.id)||0));
-    changed = true;
-  }
-
-  /* 补齐缺失的 ord（如新导入 / 新增的记录）：按 id 倒序追加到末尾 */
-  let maxOrd = -1;
-  db.equity.forEach(r=>{ if(eqHasOrd(r)) maxOrd = Math.max(maxOrd, r.ord); });
-  db.equity.filter(r=>!eqHasOrd(r))
-    .sort((a,b)=>(Number(b.id)||0)-(Number(a.id)||0))
-    .forEach(r=>{ r.ord = ++maxOrd; changed = true; });
-
-  /* 按 ord 排序并压缩为连续序号 */
-  db.equity.sort((a,b)=>(a.ord||0)-(b.ord||0) || (Number(b.id)||0)-(Number(a.id)||0));
-  db.equity.forEach((r,i)=>{
-    if(r.ord !== i){ r.ord = i; changed = true; }
-  });
-
-  return changed;
-}
-
-/* 上移 / 下移一条记录 */
-function eqMoveRecord(id, dir){
-  eqNormalizeOrder();
-  const i = db.equity.findIndex(r=>r.id === id);
-  if(i < 0) return;
-  const j = i + dir;
-  if(j < 0 || j >= db.equity.length) return;
-
-  const tmp = db.equity[i];
-  db.equity[i] = db.equity[j];
-  db.equity[j] = tmp;
-  db.equity.forEach((r,k)=>{ r.ord = k; });
-
-  saveModule('equity').catch(()=>{});
-  renderEquity();
-}
-
-function renderEquity(){
-  if(!Array.isArray(db.equity)) db.equity = [];
-  if(eqNormalizeOrder()){
-    /* 顺序字段刚初始化：同步到云端，避免下次加载重复计算 */
-    saveModule('equity').catch(()=>{});
-  }
-
-  const list = db.equity;
-  let sumInvested = 0, sumAsset = 0, sumProfit = 0;
-
-  const rows = list.map((r, idx)=>{
-    const c = eqCalc(r);
-    sumInvested += Number(r.investedAmount) || 0;
-    sumAsset    += c.assetValue;
-    sumProfit   += c.profit;
-
-    const editing = eqEditId === r.id;
-    const cls = c.profit >= 0 ? 'profit-up' : 'profit-down';
-    const profitTxt   = `${c.profit >= 0 ? '+' : '−'}¥${fmt(Math.abs(c.profit))}`;
-    const rateTxt     = `${c.profitRate >= 0 ? '+' : ''}${fmtNum(c.profitRate, 2)}%`;
-
-    return `<tr data-eq-id="${r.id}"${editing ? ' class="editing"' : ''}>
-      <td>${esc(r.name || '—')}</td>
-      <td class="num">¥${fmt(r.planAmount)}</td>
-      <td class="num">${fmtNum(r.planShares, 2)}</td>
-      <td class="num">${fmtNum(c.investPrice, 4)}</td>
-      <td class="num">¥${fmt(r.investedAmount)}</td>
-      <td class="num">${fmtNum(c.investedShares, 2)}</td>
-      <td class="num">${fmtNum(r.buildPrice, 4)}</td>
-      <td class="num">${esc(r.buildDate || '—')}</td>
-      <td class="num">${fmtNum(r.holdPrice, 4)}</td>
-      <td class="num">${fmtNum(c.holdShares, 2)}</td>
-      <td class="num total-cell">¥${fmt(c.assetValue)}</td>
-      <td class="num ${cls}">${profitTxt}</td>
-      <td class="num ${cls}">${rateTxt}</td>
-      <td class="num">${fmtNum(c.rise50, 4)}</td>
-      <td class="num">${fmtNum(c.nextBuy, 4)}</td>
-      <td class="op-cell">
-        <button class="btn-move" data-move-eq="${r.id}" data-dir="-1" title="上移"${idx === 0 ? ' disabled' : ''}>↑</button>
-        <button class="btn-move" data-move-eq="${r.id}" data-dir="1" title="下移"${idx === list.length - 1 ? ' disabled' : ''}>↓</button>
-        <button class="btn-edit" data-edit-eq="${r.id}">编辑</button>
-        <button class="del" data-del-eq="${r.id}" title="删除">✕</button>
-      </td>
-    </tr>`;
-  }).join('');
-
-  document.getElementById('eqBody').innerHTML = rows ||
-    `<tr><td colspan="16" class="empty">暂无权益资产记录</td></tr>`;
-
-  const totalRate = sumInvested > 0 ? (sumProfit / sumInvested) * 100 : 0;
-  const sumCls = sumProfit >= 0 ? 'profit-up' : 'profit-down';
-  const sumProfitTxt = `${sumProfit >= 0 ? '+' : '−'}¥${fmt(Math.abs(sumProfit))}`;
-  const sumRateTxt   = `${totalRate >= 0 ? '+' : ''}${fmtNum(totalRate, 2)}%`;
-
-  document.getElementById('eqSum').innerHTML =
-    `<span>已投金额合计<b>¥${fmt(sumInvested)}</b></span>
-     <span>资产合计<b>¥${fmt(sumAsset)}</b></span>
-     <span>持有收益合计<b class="${sumCls}">${sumProfitTxt}</b></span>
-     <span>综合收益率<b class="${sumCls}">${sumRateTxt}</b></span>
-     <span>记录笔数<b>${list.length}</b></span>`;
-}
-
-/* 表单联动回显（自动字段） */
-function eqRefreshPreview(){
-  const rec = {
-    planAmount:     parseFloat(document.getElementById('eqPlanAmount').value)     || 0,
-    planShares:     parseFloat(document.getElementById('eqPlanShares').value)     || 0,
-    investedAmount: parseFloat(document.getElementById('eqInvestedAmount').value) || 0,
-    buildPrice:     parseFloat(document.getElementById('eqBuildPrice').value)     || 0,
-    holdPrice:      parseFloat(document.getElementById('eqHoldPrice').value)      || 0,
-    assetValue:     parseFloat(document.getElementById('eqAssetValue').value)     || 0
-  };
-  const c = eqCalc(rec);
-  const setV = (id, v, d)=>{
-    const el = document.getElementById(id);
-    el.value = (v && isFinite(v)) ? Number(v).toFixed(d) : '';
-  };
-  setV('eqInvestPrice',    c.investPrice,    4);
-  setV('eqInvestedShares', c.investedShares, 2);
-  setV('eqHoldShares',     c.holdShares,     2);
-  setV('eqProfit',         c.profit,         2);
-  setV('eqProfitRate',     c.profitRate,     2);
-  setV('eqRise50',         c.rise50,         4);
-  setV('eqNextBuy',        c.nextBuy,        4);
-}
-
-/* 只有手工输入字段才触发联动；eqAssetValue 是手工字段，也加入监听 */
-['eqPlanAmount','eqPlanShares','eqInvestedAmount','eqBuildPrice','eqHoldPrice','eqAssetValue'].forEach(id=>{
-  document.getElementById(id).addEventListener('input', eqRefreshPreview);
-});
-
-function eqResetForm(){
-  eqEditId = null;
-  ['eqName','eqPlanAmount','eqPlanShares','eqInvestPrice','eqInvestedAmount','eqInvestedShares',
-   'eqBuildPrice','eqBuildDate','eqHoldPrice','eqHoldShares','eqAssetValue','eqProfit','eqProfitRate','eqRise50','eqNextBuy']
-    .forEach(id=>{ document.getElementById(id).value = ''; });
-  document.getElementById('eqAdd').textContent = '添加资产';
-  document.getElementById('eqCancel').style.display = 'none';
-  document.getElementById('eqEditHint').style.display = 'none';
-}
-
-/* 读取并校验表单，返回 null 表示校验未通过 */
-function readEqForm(){
-  const name = document.getElementById('eqName').value.trim();
-  if(!name){ toast('请输入投资名称'); document.getElementById('eqName').focus(); return null; }
-
-  const num = id => {
-    const v = parseFloat(document.getElementById(id).value);
-    return isNaN(v) ? 0 : v;
-  };
-
-  return {
-    name,
-    planAmount:     num('eqPlanAmount'),
-    planShares:     num('eqPlanShares'),
-    investedAmount: num('eqInvestedAmount'),
-    buildPrice:     num('eqBuildPrice'),
-    buildDate:      document.getElementById('eqBuildDate').value.trim(),
-    holdPrice:      num('eqHoldPrice'),
-    assetValue:     num('eqAssetValue')   /* 手工录入 */
-  };
-}
-
-/* 添加 / 保存修改 */
-document.getElementById('eqAdd').addEventListener('click', ()=>{
-  const v = readEqForm();
-  if(!v) return;
-
-  if(eqEditId != null){
-    const rec = db.equity.find(x => x.id === eqEditId);
-    if(!rec){ eqResetForm(); renderEquity(); toast('该记录已不存在'); return; }
-    Object.assign(rec, v);
-    saveModule('equity').catch(()=>{});
-    eqResetForm();
-    renderEquity();
-    toast('已保存修改');
-  }else{
-    db.equity.unshift({ id: Date.now(), ...v });   /* 新记录置顶 */
-    db.equity.forEach((r,k)=>{ r.ord = k; });
-    saveModule('equity').catch(()=>{});
-    renderEquity();
-    eqResetForm();
-    document.getElementById('eqName').focus();
-    toast('已添加');
-  }
-});
-
-/* 取消编辑 */
-document.getElementById('eqCancel').addEventListener('click', ()=>{
-  eqResetForm();
-  renderEquity();
-  toast('已取消编辑');
-});
-
-/* 表格内：上移 / 下移 / 编辑 / 删除 */
-document.getElementById('eqBody').addEventListener('click', e=>{
-  /* ---------- 上移 / 下移 ---------- */
-  const moveBtn = e.target.closest('button[data-move-eq]');
-  if(moveBtn){
-    if(!moveBtn.disabled){
-      eqMoveRecord(Number(moveBtn.dataset.moveEq), Number(moveBtn.dataset.dir));
-    }
-    return;
-  }
-
-  const editBtn = e.target.closest('button[data-edit-eq]');
-  if(editBtn){
-    const id = Number(editBtn.dataset.editEq);
-    const r  = db.equity.find(x => x.id === id);
-    if(!r){ toast('记录不存在'); return; }
-
-    eqEditId = id;
-    document.getElementById('eqName').value           = r.name || '';
-    document.getElementById('eqPlanAmount').value     = Number(r.planAmount)     || '';
-    document.getElementById('eqPlanShares').value     = Number(r.planShares)     || '';
-    document.getElementById('eqInvestedAmount').value = Number(r.investedAmount) || '';
-    document.getElementById('eqBuildPrice').value     = Number(r.buildPrice)     || '';
-    document.getElementById('eqBuildDate').value      = r.buildDate || '';
-    document.getElementById('eqHoldPrice').value      = Number(r.holdPrice)      || '';
-    document.getElementById('eqAssetValue').value     = Number(r.assetValue)     || '';
-    eqRefreshPreview();
-
-    document.getElementById('eqAdd').textContent = '保存修改';
-    document.getElementById('eqCancel').style.display = '';
-    document.getElementById('eqEditHint').style.display = '';
-    renderEquity();
-    return;
-  }
-
-  const delBtn = e.target.closest('button[data-del-eq]');
-  if(!delBtn) return;
-  const id = Number(delBtn.dataset.delEq);
-  const r  = db.equity.find(x => x.id === id);
-  if(!r) return;
-
-  if(!confirm(`确定删除「${r.name || ''}」这条权益资产记录吗？`)) return;
-
-  db.equity = db.equity.filter(x => x.id !== id);
-  db.equity.forEach((x,k)=>{ x.ord = k; });
-  if(eqEditId === id) eqResetForm();
-  saveModule('equity').catch(()=>{});
-  renderEquity();
   toast('已删除');
 });
 
@@ -2262,12 +1874,11 @@ document.getElementById('dcaBody').addEventListener('click', e=>{
 function buildExportData(){
   return {
     app: 'money-tool',
-    version: 3,
+    version: 4,
     exportedAt: new Date().toISOString(),
     expenses: db.expenses,
     assets: db.assets,
     deposits: db.deposits,
-    equity: db.equity,
     grids: db.grids,
     dca: db.dca
   };
@@ -2297,14 +1908,12 @@ function renderDataMgmt(){
 
   const dcaCount = db.dca.length;
   const depCount = (db.deposits || []).length;
-  const eqCount  = (db.equity   || []).length;
   const gridCount = (db.grids   || []).length;
 
   document.getElementById('dataOverview').innerHTML = `
     <div class="ov-item"><div class="k">支出记录</div><div class="v">${expMonths}<small>个月</small></div></div>
     <div class="ov-item"><div class="k">资产台账</div><div class="v">${assetMonths}<small>个月</small></div></div>
     <div class="ov-item"><div class="k">定期存款</div><div class="v">${depCount}<small>笔</small></div></div>
-    <div class="ov-item"><div class="k">权益资产</div><div class="v">${eqCount}<small>笔</small></div></div>
     <div class="ov-item"><div class="k">网格</div><div class="v">${gridCount}<small>个</small></div></div>
     <div class="ov-item"><div class="k">定投记录</div><div class="v">${dcaCount}<small>笔</small></div></div>
   `;
@@ -2353,7 +1962,6 @@ function mergeImport(data){
     expMerged:0, assetMerged:0,
     dcaAdded:0, dcaSkipped:0,
     depAdded:0, depSkipped:0,
-    eqAdded:0,  eqSkipped:0,
     gridAdded:0, gridSkipped:0
   };
 
@@ -2438,36 +2046,6 @@ function mergeImport(data){
     });
   }
 
-  if(Array.isArray(data.equity)){
-    if(!Array.isArray(db.equity)) db.equity = [];
-    const ids = new Set(db.equity.map(r => r.id));
-    data.equity.forEach(r=>{
-      if(!r || typeof r !== 'object') return;
-      let id = Number(r.id);
-      if(!id) id = Date.now() + Math.floor(Math.random()*1000);
-      if(ids.has(id)){ stats.eqSkipped++; return; }
-      /* 兼容旧数据：旧格式用 holdShares 派生 assetValue；新格式直接读 assetValue */
-      const hp = Number(r.holdPrice) || 0;
-      const hs = Number(r.holdShares) || 0;
-      const av = (r.assetValue != null && r.assetValue !== '')
-        ? (Number(r.assetValue) || 0)
-        : hp * hs;
-      db.equity.push({
-        id,
-        name:           String(r.name || ''),
-        planAmount:     Number(r.planAmount)     || 0,
-        planShares:     Number(r.planShares)     || 0,
-        investedAmount: Number(r.investedAmount) || 0,
-        buildPrice:     Number(r.buildPrice)     || 0,
-        buildDate:      String(r.buildDate || ''),
-        holdPrice:      hp,
-        assetValue:     av
-      });
-      ids.add(id);
-      stats.eqAdded++;
-    });
-  }
-
   if(Array.isArray(data.grids)){
     if(!Array.isArray(db.grids)) db.grids = [];
     const ids = new Set(db.grids.map(r => r.id));
@@ -2532,8 +2110,8 @@ async function doMergeImport(){
   if(!data || typeof data !== 'object' || Array.isArray(data)){
     toast('数据格式无效，需要导出的对象格式'); return;
   }
-  if(!data.expenses && !data.assets && !data.dca && !data.deposits && !data.equity && !data.grids){
-    toast('未找到可导入的字段（expenses / assets / deposits / equity / grids / dca）'); return;
+  if(!data.expenses && !data.assets && !data.dca && !data.deposits && !data.grids){
+    toast('未找到可导入的字段（expenses / assets / deposits / grids / dca）'); return;
   }
 
   if(!confirm('确定将以上数据合并到云端吗？云端已有数据不会被删除。')) return;
@@ -2544,13 +2122,12 @@ async function doMergeImport(){
     editingMonths.clear();
     dcaResetForm();            /* 导入后退出定投编辑态，避免 id 错乱 */
     depResetForm();            /* 同样退出定期存款编辑态 */
-    eqResetForm();             /* 同样退出权益资产编辑态 */
     gridResetForm();           /* 同样退出网格编辑态 */
     refreshAllViews();
     document.getElementById('importText').value = '';
-    let msg = `导入完成：支出 ${s.expMerged} 项 · 资产 ${s.assetMerged} 项 · 定期 ${s.depAdded} 笔 · 权益 ${s.eqAdded} 笔 · 网格 ${s.gridAdded} 个 · 定投 ${s.dcaAdded} 笔`;
-    if(s.depSkipped || s.dcaSkipped || s.eqSkipped || s.gridSkipped){
-      msg += `（跳过重复：定期 ${s.depSkipped} · 权益 ${s.eqSkipped} · 网格 ${s.gridSkipped} · 定投 ${s.dcaSkipped}）`;
+    let msg = `导入完成：支出 ${s.expMerged} 项 · 资产 ${s.assetMerged} 项 · 定期 ${s.depAdded} 笔 · 网格 ${s.gridAdded} 个 · 定投 ${s.dcaAdded} 笔`;
+    if(s.depSkipped || s.dcaSkipped || s.gridSkipped){
+      msg += `（跳过重复：定期 ${s.depSkipped} · 网格 ${s.gridSkipped} · 定投 ${s.dcaSkipped}）`;
     }
     toast(msg);
   }catch(e){
@@ -2560,9 +2137,9 @@ async function doMergeImport(){
 
 function doClearAll(){
   if(!confirm('确定清空全部数据吗？此操作不可恢复。')) return;
-  if(!confirm('再次确认：真的要删除云端全部支出、资产、定期存款、权益资产、网格与定投记录吗？')) return;
+  if(!confirm('再次确认：真的要删除云端全部支出、资产、定期存款、网格与定投记录吗？')) return;
 
-  db = { expenses:{}, assets:{}, dca:[], deposits:[], equity:[], grids:[] };
+  db = { expenses:{}, assets:{}, dca:[], deposits:[], grids:[] };
   editingMonths.clear();
   state.expenseMonth = curMonth();
   state.gridSelected = null;
@@ -2570,7 +2147,6 @@ function doClearAll(){
   document.getElementById('assetNewMonth').value = curMonth();
   dcaResetForm();
   depResetForm();
-  eqResetForm();
   gridResetForm();
   refreshAllViews();                               /* 本地立即生效 */
   saveAllModules()
@@ -2592,7 +2168,6 @@ function refreshAllViews(){
   renderExpense();
   renderExpenseSummary();
   renderDeposits();
-  renderEquity();
   renderGrids();
   renderAssets();
   renderDca();
@@ -2619,13 +2194,11 @@ document.querySelectorAll('.tab').forEach(tab=>{
   document.getElementById('dcaDate').value = todayStr();
 
   dcaResetForm();
-  eqResetForm();
   gridResetForm();
 
   renderExpense();
   renderExpenseSummary();
   renderDeposits();
-  renderEquity();
   renderGrids();
   renderAssets();
   renderDca();
