@@ -178,7 +178,9 @@ td.rate-cell.text-cell{color:#7b8794;font-size:12.5px;padding:9px 10px}
 .grid-quick .gq-idx{color:#a9b4c4;margin-right:4px;font-size:12px}
 .grid-quick .gq-price{color:var(--primary);font-weight:600;font-variant-numeric:tabular-nums}
 .grid-quick .gq-full{color:var(--cash);font-weight:500;margin-left:6px}
-  
+.grid-quick .gq-amt{color:var(--cash);font-weight:500;margin-left:6px}
+.grid-quick .gq-nomark{color:#a9b4c4;font-weight:500;margin-left:6px}
+
 /* 网格选择下拉框 */
 .grid-picker{display:flex;align-items:center;gap:10px;margin-bottom:12px}
 .grid-picker>span{font-size:13px;color:var(--muted);flex:0 0 auto}
@@ -210,6 +212,19 @@ td.rate-cell.text-cell{color:#7b8794;font-size:12.5px;padding:9px 10px}
 .gc.filled .gc-amt{color:rgba(255,255,255,.92)}
 .gc.filled .gc-idx{color:rgba(255,255,255,.7)}
 .gc.filled:hover{border-color:#b83232;box-shadow:0 4px 14px rgba(217,74,74,.4)}
+
+/* 格点标记（★）：每个网格最多一个 */
+.gc-mark{
+  position:absolute;top:0;right:0;border:none;background:transparent;
+  padding:2px 5px;font-size:13px;line-height:1.1;color:#c3ccd9;
+  border-radius:0 10px 0 8px;cursor:pointer;transition:.15s;font-family:inherit;
+}
+.gc-mark:hover{color:#f0a020;background:rgba(255,255,255,.85)}
+.gc-mark.on{color:#f0a020}
+.gc.filled .gc-mark{color:rgba(255,255,255,.6)}
+.gc.filled .gc-mark.on{color:#ffe07a}
+.gc.filled .gc-mark:hover{color:#fff;background:rgba(255,255,255,.22)}
+.gc.marked{outline:2px solid #f0a020;outline-offset:-2px}
 .gc input{
   width:100%;border:none;border-radius:7px;text-align:center;
   font-size:13px;padding:4px 2px;background:#fff;color:var(--text);outline:none;
@@ -372,6 +387,7 @@ body.logged-out .app{display:none}
   .gc .gc-price{font-size:11px}
   .gc .gc-amt{font-size:9.5px}
   .gc input{font-size:16px;padding:3px 1px}
+  .gc-mark{font-size:12px;padding:1px 4px;border-radius:0 8px 0 6px}
   .grid-sum{gap:10px 18px;font-size:12.5px}
 
   /* 数据管理 */
@@ -388,6 +404,7 @@ body.logged-out .app{display:none}
   .cat-amount{font-size:14px}
   .gc .gc-price{font-size:10px}
   .gc .gc-amt{font-size:9px}
+  .gc-mark{font-size:11px}
 }
 </style>
 </head>
@@ -507,7 +524,7 @@ body.logged-out .app{display:none}
     <!-- 网格管理 -->
     <div class="card">
       <div class="card-head">
-        <div class="card-title">网格管理 <small>填写建仓参数生成网格色块，点击色块录入该网格的投入金额</small></div>
+        <div class="card-title">网格管理 <small>填写建仓参数生成网格色块，点击色块录入该网格的投入金额；点击格点右上角 ☆ 可标记该格（每网格仅一个）</small></div>
       </div>
       <div class="grid-form">
         <input type="text"   id="gridName"  placeholder="网格名称" maxlength="40">
@@ -1418,6 +1435,10 @@ function renderGridMatrix(){
   const step  = Number(g.step) || 0;
   const cells = (g.cells && typeof g.cells === 'object') ? g.cells : {};
 
+  /* 标记格索引：每个网格仅允许一个，越界视为未标记 */
+  const mi = Number(g.markIndex);
+  const markIdx = (Number.isInteger(mi) && mi >= 0 && mi < count) ? mi : -1;
+
   let total = 0;
   let filledCount = 0;
   let gridHtml = '';
@@ -1427,9 +1448,12 @@ function renderGridMatrix(){
     const amt   = Number(cells[i]) || 0;
     if(amt > 0){ total += amt; filledCount++; }
     const filled = amt > 0;
+    const marked = i === markIdx;
 
-    gridHtml += `<div class="gc${filled ? ' filled' : ''}" data-gid="${g.id}" data-idx="${i}"
+    gridHtml += `<div class="gc${filled ? ' filled' : ''}${marked ? ' marked' : ''}" data-gid="${g.id}" data-idx="${i}"
         title="第 ${i+1} 格 · 净值 ${fmtNum(price, 4)}${filled ? ' · 已投 ¥' + fmt(amt) : ' · 点击录入投入金额'}">
+      <button class="gc-mark${marked ? ' on' : ''}" data-mark-gid="${g.id}" data-mark-idx="${i}"
+        title="${marked ? '取消标记' : '标记此格（每网格仅一个）'}">${marked ? '★' : '☆'}</button>
       <span class="gc-idx">${i+1}</span>
       <span class="gc-price">${fmtNum(price, 4)}</span>
       ${filled ? `<span class="gc-amt">¥${fmt(amt)}</span>` : ''}
@@ -1439,7 +1463,7 @@ function renderGridMatrix(){
   wrap.innerHTML = `<div class="grid-card" data-grid-card="${g.id}">
     <div class="grid-card-head">
       <span class="grid-card-name">${esc(g.name || '未命名网格')}</span>
-      <span class="grid-card-meta">建仓 ${esc(g.buildDate || '—')} · 建仓净值 ${fmtNum(base, 4)} · ${count} 格 · 周期 ${fmtNum(step, 2)}%</span>
+      <span class="grid-card-meta">建仓 ${esc(g.buildDate || '—')} · 建仓净值 ${fmtNum(base, 4)} · ${count} 格 · 周期 ${fmtNum(step, 2)}%${markIdx >= 0 ? ' · 标记第 ' + (markIdx+1) + ' 格' : ''}</span>
       <span class="grid-card-ops">
         <button class="btn-edit" data-edit-grid="${g.id}">编辑</button>
         <button class="del" data-del-grid="${g.id}" title="删除该网格">✕</button>
@@ -1453,7 +1477,7 @@ function renderGridMatrix(){
   </div>`;
 }
 
-/* 快速浏览：各网格第一个未录入金额的格点净值 */
+/* 快速浏览：展示各网格「被标记格点」的净值 */
 function renderGridQuickView(){
   const wrap = document.getElementById('gridQuickView');
   if(!wrap) return;
@@ -1473,22 +1497,25 @@ function renderGridQuickView(){
     const cells = (g.cells && typeof g.cells === 'object') ? g.cells : {};
     const name  = esc(g.name || '未命名网格');
 
-    let idx = -1;
-    for(let i = 0; i < count; i++){
-      if((Number(cells[i]) || 0) <= 0){ idx = i; break; }
+    const mi = Number(g.markIndex);
+    if(!Number.isInteger(mi) || mi < 0 || mi >= count){
+      return `<span class="gq-item" title="点击矩阵中格点右上角 ☆ 设置标记">` +
+        `<span class="gq-name">${name}</span>` +
+        `<span class="gq-nomark">未标记</span>` +
+        `</span>`;
     }
-    if(idx < 0){
-      return `<span class="gq-item"><span class="gq-name">${name}</span><span class="gq-full">已满</span></span>`;
-    }
-    const price = gridPriceAt(base, step, idx);
-    return `<span class="gq-item">` +
+
+    const price = gridPriceAt(base, step, mi);
+    const amt   = Number(cells[mi]) || 0;
+    return `<span class="gq-item" title="第 ${mi+1} 格">` +
       `<span class="gq-name">${name}</span>` +
-      `<span class="gq-idx">#${idx + 1}</span>` +
+      `<span class="gq-idx">#${mi + 1}</span>` +
       `<span class="gq-price">${fmtNum(price, 4)}</span>` +
+      (amt > 0 ? `<span class="gq-amt">¥${fmt(amt)}</span>` : '') +
       `</span>`;
   }).join('');
 }
-  
+
 function renderGrids(){
   renderGridQuickView();
   renderGridPicker();
@@ -1570,13 +1597,17 @@ document.getElementById('gridAdd').addEventListener('click', ()=>{
     if(g.cells && typeof g.cells === 'object'){
       Object.keys(g.cells).forEach(k=>{ if(Number(k) >= count) delete g.cells[k]; });
     }
+    /* 标记格超出范围则清除 */
+    if(!(Number.isInteger(Number(g.markIndex)) && Number(g.markIndex) >= 0 && Number(g.markIndex) < count)){
+      g.markIndex = -1;
+    }
 
     saveModule('grids').catch(()=>{});
     gridResetForm();
     renderGrids();
     toast('已保存修改');
   }else{
-    const newGrid = { id: Date.now(), name, buildDate, basePrice, count, step, cells:{} };
+    const newGrid = { id: Date.now(), name, buildDate, basePrice, count, step, cells:{}, markIndex: -1 };
     db.grids.push(newGrid);
     state.gridSelected = newGrid.id;   /* 新建后自动切到该网格 */
     saveModule('grids').catch(()=>{});
@@ -1593,8 +1624,34 @@ document.getElementById('gridCancel').addEventListener('click', ()=>{
   toast('已取消编辑');
 });
 
-/* 网格列表内：点击色块录入 / 编辑网格 / 删除网格 */
+/* 网格列表内：标记格点 / 编辑网格 / 删除网格 / 录入投入金额 */
 document.getElementById('gridList').addEventListener('click', e=>{
+  /* ---------- 标记格点（每个网格仅一个，再点取消） ---------- */
+  const markBtn = e.target.closest('button[data-mark-gid]');
+  if(markBtn){
+    e.preventDefault();
+    e.stopPropagation();
+
+    const gid = Number(markBtn.dataset.markGid);
+    const idx = Number(markBtn.dataset.markIdx);
+    const g   = db.grids.find(x => x.id === gid);
+    if(!g) return;
+
+    /* 若该格正在编辑投入金额，先提交，避免输入丢失 */
+    const cell = markBtn.closest('.gc');
+    const inp  = cell && cell.querySelector('input');
+    if(inp) inp.blur();
+
+    const cur = Number(g.markIndex);
+    g.markIndex = (cur === idx) ? -1 : idx;
+
+    saveModule('grids').catch(()=>{});
+    renderGridQuickView();
+    renderGridMatrix();
+    toast(g.markIndex === -1 ? '已取消标记' : `已标记第 ${idx + 1} 格`);
+    return;
+  }
+
   /* ---------- 编辑网格参数 ---------- */
   const editBtn = e.target.closest('button[data-edit-grid]');
   if(editBtn){
@@ -2105,6 +2162,8 @@ function mergeImport(data){
       if(!id) id = Date.now() + Math.floor(Math.random()*1000);
       if(ids.has(id)){ stats.gridSkipped++; return; }
 
+      const count = Math.max(1, Math.round(Number(r.count) || 1));
+
       const cells = {};
       if(r.cells && typeof r.cells === 'object'){
         Object.keys(r.cells).forEach(k=>{
@@ -2112,14 +2171,20 @@ function mergeImport(data){
           if(isFinite(v) && v > 0) cells[k] = v;
         });
       }
+
+      /* 标记格：仅接受落在 [0, count) 的整数 */
+      let markIndex = Number(r.markIndex);
+      if(!Number.isInteger(markIndex) || markIndex < 0 || markIndex >= count) markIndex = -1;
+
       db.grids.push({
         id,
         name:      String(r.name || ''),
         buildDate: String(r.buildDate || ''),
         basePrice: Number(r.basePrice) || 0,
-        count:     Math.max(1, Math.round(Number(r.count) || 1)),
+        count,
         step:      Number(r.step) || 0,
-        cells
+        cells,
+        markIndex
       });
       ids.add(id);
       stats.gridAdded++;
