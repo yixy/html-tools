@@ -167,6 +167,18 @@ td.rate-cell.text-cell{color:#7b8794;font-size:12.5px;padding:9px 10px}
 .grid-form>*{flex:1 1 130px;min-width:110px}
 .grid-form button{flex:0 0 auto;min-width:100px}
 
+/* 网格快速浏览（下拉框上方） */
+.grid-quick{
+  display:flex;flex-wrap:wrap;gap:4px 14px;align-items:baseline;
+  margin-bottom:10px;padding:8px 12px;background:#f7f9fc;border-radius:9px;
+  font-size:12.5px;line-height:1.6;color:var(--muted);
+}
+.grid-quick .gq-item{white-space:nowrap}
+.grid-quick .gq-name{color:var(--text);font-weight:500;margin-right:6px}
+.grid-quick .gq-idx{color:#a9b4c4;margin-right:4px;font-size:12px}
+.grid-quick .gq-price{color:var(--primary);font-weight:600;font-variant-numeric:tabular-nums}
+.grid-quick .gq-full{color:var(--cash);font-weight:500;margin-left:6px}
+  
 /* 网格选择下拉框 */
 .grid-picker{display:flex;align-items:center;gap:10px;margin-bottom:12px}
 .grid-picker>span{font-size:13px;color:var(--muted);flex:0 0 auto}
@@ -509,6 +521,7 @@ body.logged-out .app{display:none}
       <div class="dca-edit-hint" id="gridEditHint" style="display:none">
         ✎ 正在编辑网格参数，修改后点击「保存修改」
       </div>
+      <div class="grid-quick" id="gridQuickView" style="display:none"></div>
       <div class="grid-picker" id="gridPicker" style="display:none">
         <span>选择网格</span>
         <select id="gridSelect" aria-label="选择网格"></select>
@@ -1440,7 +1453,44 @@ function renderGridMatrix(){
   </div>`;
 }
 
+/* 快速浏览：各网格第一个未录入金额的格点净值 */
+function renderGridQuickView(){
+  const wrap = document.getElementById('gridQuickView');
+  if(!wrap) return;
+
+  const list = gridSortedList();
+  if(!list.length){
+    wrap.innerHTML = '';
+    wrap.style.display = 'none';
+    return;
+  }
+  wrap.style.display = '';
+
+  wrap.innerHTML = list.map(g=>{
+    const count = Math.max(1, Math.round(Number(g.count) || 1));
+    const base  = Number(g.basePrice) || 0;
+    const step  = Number(g.step) || 0;
+    const cells = (g.cells && typeof g.cells === 'object') ? g.cells : {};
+    const name  = esc(g.name || '未命名网格');
+
+    let idx = -1;
+    for(let i = 0; i < count; i++){
+      if((Number(cells[i]) || 0) <= 0){ idx = i; break; }
+    }
+    if(idx < 0){
+      return `<span class="gq-item"><span class="gq-name">${name}</span><span class="gq-full">已满</span></span>`;
+    }
+    const price = gridPriceAt(base, step, idx);
+    return `<span class="gq-item">` +
+      `<span class="gq-name">${name}</span>` +
+      `<span class="gq-idx">#${idx + 1}</span>` +
+      `<span class="gq-price">${fmtNum(price, 4)}</span>` +
+      `</span>`;
+  }).join('');
+}
+  
 function renderGrids(){
+  renderGridQuickView();
   renderGridPicker();
   renderGridMatrix();
 }
