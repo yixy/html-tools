@@ -339,6 +339,12 @@ body {
       { "title": "概率统计启蒙", "file": "数学启蒙/概率统计启蒙.md" },
       { "title": "数学的简单应用", "file": "数学启蒙/数学的简单应用.md" }
     ]
+  },
+  {
+    "group": "离散数学",
+    "items": [
+      { "title": "数理逻辑", "file": "离散数学/01.数理逻辑.md" }
+    ]
   }
 ]
   </script>
@@ -366,17 +372,30 @@ window.escapeHtml = function (s) {
 };
 
 window.renderNote = function (md) {
-  // 公式保护：先把 $$...$$ / $...$ 抽成占位符再交给 marked，
-  // 避免公式内的 * _ < 反斜杠等被当作 markdown 语法破坏；
-  // 渲染后按 HTML 转义放回原处。
+  // 第一步：保护 <script>/<style> 块，避免块内文本（如模板字符串 ${...}）
+  // 被公式保护正则误伤；渲染后原样还原（不转义，保证脚本文本不被破坏）。
+  const rawBlocks = [];
+  const withRawProtected = window.stripFrontmatter(md).replace(/<(script|style)\b[^>]*>[\s\S]*?<\/\1>/gi, function (m) {
+    rawBlocks.push(m);
+    return '\uE001S' + (rawBlocks.length - 1) + '\uE001';
+  });
+
+  // 第二步：公式保护（原有逻辑）
   const math = [];
-  const protectedMd = window.stripFrontmatter(md).replace(/\$\$[\s\S]+?\$\$|\$[^$\n]+\$/g, function (m) {
+  const protectedMd = withRawProtected.replace(/\$\$[\s\S]+?\$\$|\$[^$\n]+\$/g, function (m) {
     math.push(m);
     return '\uE000M' + (math.length - 1) + '\uE000';
   });
-  return window.marked.parse(protectedMd).replace(/\uE000M(\d+)\uE000/g, function (_, i) {
-    return window.escapeHtml(math[+i]);
-  });
+
+  // 第三步：markdown 渲染；第四步：还原公式（HTML 转义）；
+  // 第五步：还原 script/style（原样）。
+  return window.marked.parse(protectedMd)
+    .replace(/\uE000M(\d+)\uE000/g, function (_, i) {
+      return window.escapeHtml(math[+i]);
+    })
+    .replace(/\uE001S(\d+)\uE001/g, function (_, i) {
+      return rawBlocks[+i];
+    });
 };
   </script>
   <script id="app-script">
@@ -481,6 +500,16 @@ window.renderNote = function (md) {
     });
   }
 
+  // innerHTML 注入的 <script> 不会执行；把正文里的脚本克隆重建，触发执行。
+  function runEmbeddedScripts(root) {
+    root.querySelectorAll('script').forEach(function (s) {
+      const clone = document.createElement('script');
+      if (s.src) clone.src = s.src;
+      clone.textContent = s.textContent;
+      s.replaceWith(clone);
+    });
+  }
+
   async function loadEntry(key, entry) {
     if (key === currentKey) return; // hashchange 与显式调用去重
     currentKey = key;
@@ -493,6 +522,7 @@ window.renderNote = function (md) {
       if (!res.ok) throw new Error('HTTP ' + res.status);
       const md = await res.text();
       bodyEl.innerHTML = window.renderNote(md);
+      runEmbeddedScripts(bodyEl);
       typesetMath(bodyEl);
     } catch (err) {
       console.error('加载笔记失败:', entry.item.file, err);
