@@ -560,12 +560,12 @@ body.logged-out .app{display:none}
           <thead>
             <tr>
               <th>月份</th>
-              <th class="h-high">宽基+股票</th>
+              <th class="h-high">股票</th>
               <th class="h-high th-rate">收益率</th>
+              <th class="h-low">基金</th>
+              <th class="h-low th-rate">收益率</th>
               <th class="h-high">黄金</th>
               <th class="h-high th-rate">收益率</th>
-              <th class="h-low">债基</th>
-              <th class="h-low th-rate">收益率</th>
               <th class="h-cash">定期</th>
               <th class="h-cash th-rate">收益率</th>
               <th class="h-cash">活期</th>
@@ -699,12 +699,13 @@ const CATS = [
   {key:'other',   name:'其他'}
 ];
 
+/* 资产栏位：顺序 = 表格列顺序（股票、基金、黄金、定期、活期） */
 const ASSET_COLS = [
-  {key:'stock',  name:'宽基+股票', cls:'high'},
-  {key:'gold',   name:'黄金',      cls:'high'},
-  {key:'bond',   name:'债基',      cls:'low'},
-  {key:'fixed',  name:'定期',      cls:'cash'},
-  {key:'current',name:'活期',      cls:'cash'}
+  {key:'stock',  name:'股票', cls:'high'},
+  {key:'bond',   name:'基金', cls:'low'},
+  {key:'gold',   name:'黄金', cls:'high'},
+  {key:'fixed',  name:'定期', cls:'cash'},
+  {key:'current',name:'活期', cls:'cash'}
 ];
 
 /* ==================== Firebase 配置（Firebase 控制台 → 项目设置 → 常规 → Web 应用） ==================== */
