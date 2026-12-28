@@ -98,6 +98,17 @@ body {
   cursor: default;
 }
 
+.item--pinned {
+  margin-bottom: 6px;
+  font-weight: 600;
+  color: var(--color-primary);
+}
+
+.pinned-sep {
+  border-top: 1px solid var(--color-border);
+  margin: 6px 4px;
+}
+
 .ph-tag {
   flex-shrink: 0;
   font-size: 11px;
@@ -329,6 +340,13 @@ body {
   <script type="application/json" id="notes-manifest">
 [
   {
+    "group": "学习大纲",
+    "pinned": true,
+    "items": [
+      { "title": "学习大纲", "file": "学习大纲.md" }
+    ]
+  },
+  {
     "group": "数学启蒙",
     "items": [
       { "title": "数与计算", "file": "数学启蒙/数与计算.md" },
@@ -341,9 +359,10 @@ body {
     ]
   },
   {
-    "group": "离散数学",
+    "group": "基础与工具",
     "items": [
-      { "title": "数理逻辑", "file": "离散数学/01.数理逻辑.md" }
+      { "title": "数理逻辑", "file": "基础与工具/01.数理逻辑.md" },
+      { "title": "集合论基础", "file": "基础与工具/02.集合论基础.md" }
     ]
   }
 ]
@@ -412,8 +431,8 @@ window.renderNote = function (md) {
     for (const item of g.items) {
       if (item.file === null) continue;
       const key = `${g.group}/${item.title}`;
-      entries.set(key, { group: g.group, item });
-      if (!firstAvailable) firstAvailable = { key, group: g.group, item };
+      entries.set(key, { group: g.group, item, pinned: !!g.pinned });
+      if (!firstAvailable) firstAvailable = { key, group: g.group, item, pinned: !!g.pinned };
     }
   }
 
@@ -421,14 +440,16 @@ window.renderNote = function (md) {
   const groupsEl = document.getElementById('sidebar-groups');
 
   for (const g of manifest) {
-    const label = document.createElement('div');
-    label.className = 'group-label';
-    label.textContent = g.group;
-    groupsEl.appendChild(label);
+    if (!g.pinned) {
+      const label = document.createElement('div');
+      label.className = 'group-label';
+      label.textContent = g.group;
+      groupsEl.appendChild(label);
+    }
 
     for (const item of g.items) {
       const btn = document.createElement('button');
-      btn.className = 'item' + (item.file === null ? ' placeholder' : '');
+      btn.className = 'item' + (g.pinned ? ' item--pinned' : '') + (item.file === null ? ' placeholder' : '');
       btn.dataset.key = `${g.group}/${item.title}`;
       btn.type = 'button';
 
@@ -444,6 +465,12 @@ window.renderNote = function (md) {
         btn.setAttribute('aria-disabled', 'true');
       }
       groupsEl.appendChild(btn);
+    }
+
+    if (g.pinned) {
+      const sep = document.createElement('div');
+      sep.className = 'pinned-sep';
+      groupsEl.appendChild(sep);
     }
   }
 
@@ -504,7 +531,7 @@ window.renderNote = function (md) {
   function runEmbeddedScripts(root) {
     root.querySelectorAll('script').forEach(function (s) {
       const clone = document.createElement('script');
-      if (s.src) clone.src = s.src;
+      for (const attr of s.attributes) clone.setAttribute(attr.name, attr.value);
       clone.textContent = s.textContent;
       s.replaceWith(clone);
     });
@@ -514,7 +541,7 @@ window.renderNote = function (md) {
     if (key === currentKey) return; // hashchange 与显式调用去重
     currentKey = key;
     setActive(key);
-    titleEl.textContent = `${entry.group} · ${entry.item.title}`;
+    titleEl.textContent = entry.pinned ? entry.item.title : `${entry.group} · ${entry.item.title}`;
     showState('加载中…');
 
     try {
@@ -569,7 +596,7 @@ window.renderNote = function (md) {
     loadEntry(routeKey(), initial);
   } else if (firstAvailable) {
     location.replace(hashFor(firstAvailable.key)); // 可能触发 hashchange
-    loadEntry(firstAvailable.key, { group: firstAvailable.group, item: firstAvailable.item });
+    loadEntry(firstAvailable.key, { group: firstAvailable.group, item: firstAvailable.item, pinned: firstAvailable.pinned });
   } else {
     showState('暂无笔记', '清单中没有可用的笔记条目。');
   }
